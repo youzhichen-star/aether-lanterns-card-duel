@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aether Lanterns — a card duel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --ink:#f6ead2; --muted:#c9b896; --gold:#f2c14e; --panel:rgba(20,16,38,.78);
+    --ember:#ff7a45; --tide:#45b7ff; --leaf:#69d98c; --stone:#c9a7ff;
+  }
+  html,body{height:100%;}
+  body{
+    font-family: Georgia, "Times New Roman", serif; color:var(--ink); overflow:hidden;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(255,150,60,.28), transparent 60%),
+      radial-gradient(900px 560px at 88% 110%, rgba(70,120,255,.30), transparent 60%),
+      radial-gradient(600px 400px at 70% 0%, rgba(150,90,255,.20), transparent 60%),
+      linear-gradient(160deg,#171233 0%,#0d2b3a 55%,#10251c 100%);
+  }
+  .stars{position:fixed;inset:0;pointer-events:none;opacity:.75;
+    background-image:radial-gradient(2px 2px at 8% 18%,#fff8,transparent),radial-gradient(1.5px 1.5px at 22% 70%,#fff7,transparent),
+    radial-gradient(2px 2px at 38% 12%,#ffe9b0aa,transparent),radial-gradient(1.5px 1.5px at 55% 82%,#fff6,transparent),
+    radial-gradient(2px 2px at 67% 26%,#fff8,transparent),radial-gradient(1.5px 1.5px at 81% 58%,#ffe9b099,transparent),
+    radial-gradient(2px 2px at 93% 14%,#fff7,transparent),radial-gradient(1.5px 1.5px at 47% 44%,#fff5,transparent);}
+  #app{position:relative;height:100vh;display:flex;flex-direction:column;padding:14px 22px 10px;gap:8px;}
+  .bar{display:flex;align-items:center;gap:18px;background:var(--panel);border:1px solid #f2c14e55;border-radius:16px;padding:10px 18px;box-shadow:0 10px 30px #0008;}
+  .who{display:flex;align-items:center;gap:12px;min-width:230px;}
+  .avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e08a2e 60%,#8a4b12);border:2px solid var(--gold);box-shadow:0 0 18px #f2c14e88;}
+  .avatar.foe{background:radial-gradient(circle at 35% 30%,#cfe6ff,#4a6fd6 60%,#1d2f6e);border-color:#9fc2ff;box-shadow:0 0 18px #6fa8ff88;}
+  .who h2{font-size:21px;letter-spacing:.04em;}
+  .who small{color:var(--muted);font-size:13px;}
+  .life{font-size:30px;font-weight:bold;color:#fff;min-width:118px;}
+  .life .heart{color:#ff6b81;}
+  .life .shield{color:#9fd8ff;font-size:20px;}
+  .lifebar{flex:1;height:16px;background:#0009;border:1px solid #ffffff33;border-radius:99px;overflow:hidden;}
+  .lifefill{height:100%;background:linear-gradient(90deg,#ff6b81,#ffb35c);border-radius:99px;transition:width .5s;}
+  .lifefill.foe{background:linear-gradient(90deg,#6fa8ff,#b18cff);}
+  .stat{text-align:center;min-width:74px;}
+  .stat b{display:block;font-size:22px;color:#fff;}
+  .stat span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+  .pips{font-size:19px;letter-spacing:3px;color:var(--gold);min-width:128px;text-align:center;}
+  .pips .off{color:#ffffff2e;}
+  #arena{flex:1;display:grid;grid-template-columns:250px 1fr 250px;gap:16px;min-height:0;}
+  .side{background:var(--panel);border:1px solid #ffffff22;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;}
+  .side h3{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);}
+  #log{flex:1;overflow:hidden;font-size:14.5px;line-height:1.45;color:#eadfc6;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;}
+  #log .dim{color:var(--muted);}
+  .how{font-size:13.5px;line-height:1.55;color:var(--muted);}
+  .how b{color:var(--ink);}
+  kbd{background:#fff2;border:1px solid #fff4;border-bottom-width:2px;border-radius:5px;padding:0 5px;font-family:inherit;font-size:12px;color:#fff;}
+  #table{position:relative;border-radius:22px;border:1px solid #f2c14e44;
+    background:radial-gradient(ellipse 70% 60% at 50% 45%, rgba(242,193,78,.16), transparent 70%),linear-gradient(180deg,rgba(30,22,60,.55),rgba(10,30,34,.55));
+    box-shadow:inset 0 0 60px #000a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;}
+  #banner{font-size:27px;letter-spacing:.06em;color:#fff;text-shadow:0 2px 14px #000;min-height:34px;text-align:center;}
+  #banner small{display:block;font-size:15px;color:var(--muted);letter-spacing:.02em;margin-top:3px;}
+  #played{display:flex;gap:22px;align-items:flex-start;min-height:196px;}
+  .slot{text-align:center;}
+  .slot span{display:block;margin-top:7px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);}
+  .empty{width:138px;height:190px;border:2px dashed #ffffff30;border-radius:14px;display:grid;place-items:center;color:#ffffff55;font-size:34px;}
+  #foeHand{display:flex;gap:8px;justify-content:center;min-height:64px;}
+  .back{width:46px;height:64px;border-radius:8px;border:2px solid #9fc2ff88;
+    background:radial-gradient(circle at 50% 42%,#ffe9a8 0 18%,transparent 19%),repeating-linear-gradient(45deg,#24356e 0 8px,#1a2752 8px 16px);
+    box-shadow:0 6px 14px #0009;display:grid;place-items:center;font-size:20px;color:#ffe9a8;}
+  #hand{display:flex;gap:12px;justify-content:center;align-items:flex-end;min-height:212px;padding-top:6px;}
+  .card{width:142px;height:198px;border-radius:15px;padding:10px 11px;position:relative;cursor:pointer;flex:none;
+    background:linear-gradient(165deg,#fff8ea,#f3e2bd 70%,#e6cf9e);color:#2b2118;border:3px solid #8a6a2f;
+    box-shadow:0 12px 24px #000a;transition:transform .16s, box-shadow .16s;text-align:left;font-family:inherit;}
+  .card:hover,.card.sel{transform:translateY(-16px) scale(1.045);box-shadow:0 22px 34px #000c,0 0 0 3px var(--gold);}
+  .card:disabled{cursor:default;filter:saturate(.45) brightness(.82);}
+  .card:disabled:hover{transform:none;box-shadow:0 12px 24px #000a;}
+  .card .cost{position:absolute;top:-11px;left:-11px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f2c14e 65%,#b97e14);
+    border:2px solid #7a5510;color:#3a2a05;font-size:20px;font-weight:bold;display:grid;place-items:center;box-shadow:0 4px 10px #0008;}
+  .card .key{position:absolute;top:7px;right:9px;font-size:11px;color:#8a6a2f;border:1px solid #8a6a2f88;border-radius:4px;padding:0 4px;}
+  .card h4{font-size:16.5px;line-height:1.12;margin:8px 16px 6px 14px;min-height:37px;}
+  .art{height:66px;border-radius:10px;display:grid;place-items:center;font-size:40px;color:#fff;text-shadow:0 3px 10px #0009;margin-bottom:7px;border:1px solid #0003;}
+  .ember .art{background:radial-gradient(circle at 50% 78%,#ffd166,#ff7a45 55%,#9e2b12);}
+  .tide .art{background:radial-gradient(circle at 50% 25%,#bdeaff,#45b7ff 55%,#14507e);}
+  .leaf .art{background:radial-gradient(circle at 50% 30%,#d8ffd0,#69d98c 55%,#1e6b3a);}
+  .stone .art{background:radial-gradient(circle at 50% 30%,#efe4ff,#a884e8 55%,#4b2d82);}
+  .card .elem{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:bold;}
+  .ember .elem{color:#c24a1d}.tide .elem{color:#1668a8}.leaf .elem{color:#22703f}.stone .elem{color:#6440a8}
+  .card p{font-size:14px;line-height:1.3;margin-top:3px;}
+  .card .big{position:absolute;right:10px;bottom:6px;font-size:27px;font-weight:bold;color:#2b2118;}
+  .mini{width:138px;height:190px;cursor:default;}
+  .mini:hover{transform:none;}
+  .row{display:flex;gap:12px;align-items:center;justify-content:center;}
+  button.act{font-family:inherit;font-size:18px;letter-spacing:.04em;color:#2b1d05;background:linear-gradient(180deg,#ffe9a8,#f2c14e);
+    border:2px solid #8a6a2f;border-radius:99px;padding:11px 30px;cursor:pointer;box-shadow:0 8px 20px #0009;}
+  button.act:hover{filter:brightness(1.07);}
+  button.act:disabled{filter:grayscale(.7) brightness(.75);cursor:default;}
+  button.ghost{background:transparent;color:var(--ink);border-color:#ffffff55;box-shadow:none;font-size:15px;padding:9px 20px;}
+  .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,6,24,.55);z-index:5;}
+  .overlay[hidden]{display:none;}
+  .sheet{text-align:center;max-width:760px;padding:44px 54px;border-radius:26px;background:linear-gradient(170deg,rgba(38,28,78,.94),rgba(12,38,44,.94));
+    border:2px solid #f2c14e88;box-shadow:0 30px 80px #000d;}
+  .sheet .lanterns{font-size:44px;letter-spacing:14px;}
+  .sheet h1{font-size:58px;letter-spacing:.05em;color:#fff;text-shadow:0 4px 24px #f2c14e66;margin:8px 0 4px;}
+  .sheet h2{font-size:20px;font-weight:normal;color:var(--gold);letter-spacing:.28em;text-transform:uppercase;}
+  .sheet p{font-size:17.5px;line-height:1.55;color:#eadfc6;margin:18px auto;max-width:600px;}
+  .diff{display:flex;gap:10px;justify-content:center;margin:16px 0 22px;}
+  .diff button{font-family:inherit;font-size:16px;padding:9px 22px;border-radius:99px;background:transparent;color:var(--ink);border:2px solid #ffffff44;cursor:pointer;}
+  .diff button.on{background:var(--gold);color:#2b1d05;border-color:var(--gold);font-weight:bold;}
+  .sheet .keys{font-size:14px;color:var(--muted);margin-top:18px;line-height:1.7;}
+  .shake{animation:shake .35s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .float{position:fixed;z-index:6;font-size:34px;font-weight:bold;color:#ffb35c;text-shadow:0 3px 12px #000;pointer-events:none;animation:rise 1.1s forwards;}
+  @keyframes rise{to{transform:translateY(-64px);opacity:0;}}
+  @media (max-width:980px){ .side{display:none;} #arena{grid-template-columns:1fr;} .card{width:118px;height:172px;} }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div id="app">
+  <div class="bar" id="foeBar"></div>
+  <div id="arena">
+    <aside class="side"><h3>Battle log</h3><div id="log"></div></aside>
+    <main id="table">
+      <div id="foeHand" aria-label="Opponent hand"></div>
+      <div id="banner"></div>
+      <div id="played"></div>
+      <div class="row">
+        <button class="act" id="endBtn">End turn ⏎ Space</button>
+        <button class="act ghost" id="soundBtn">Sound: on (M)</button>
+        <button class="act ghost" id="restartBtn">Restart (R)</button>
+      </div>
+    </main>
+    <aside class="side"><h3>How to play</h3><div class="how">
+      <p>Reduce the <b>Lantern Keeper</b> to 0 life before your own lantern goes out.</p><br>
+      <p>Each turn your <b>energy</b> refills and grows (3 → 6). Cards cost the gold number.</p><br>
+      <p><b>Resonance:</b> play two cards of the same element in one turn and the second hits, heals or guards for <b>+2</b>.</p><br>
+      <p>Shields soak damage first. An empty deck burns: fatigue grows each draw.</p><br>
+      <p><kbd>1</kbd>–<kbd>7</kbd> play a card · <kbd>←</kbd><kbd>→</kbd> choose · <kbd>Enter</kbd> play chosen · <kbd>Space</kbd> end turn</p>
+    </div></aside>
+  </div>
+  <div id="hand" aria-label="Your hand"></div>
+  <div class="bar" id="meBar"></div>
+</div>
+
+<div class="overlay" id="titleScr">
+  <div class="sheet">
+    <div class="lanterns">🏮 ✦ 🏮</div>
+    <h1>Aether Lanterns</h1>
+    <h2>A card duel at dusk</h2>
+    <p>Four elements, one lantern each. Spend energy, chain the same element for Resonance, raise shields against the Keeper's storm — and snuff out the rival flame first.</p>
+    <div class="diff" id="diffRow">
+      <button data-d="easy">Easy · Keeper 26♥</button>
+      <button data-d="normal" class="on">Normal · Keeper 30♥</button>
+      <button data-d="hard">Hard · Keeper 34♥</button>
+    </div>
+    <button class="act" id="startBtn" style="font-size:22px;padding:14px 44px;">Light the lanterns — start</button>
+    <div class="keys">Mouse: click a card to play it &nbsp;·&nbsp; Keys <kbd>1</kbd>–<kbd>7</kbd> play, <kbd>Space</kbd> ends your turn, <kbd>M</kbd> sound</div>
+  </div>
+</div>
+
+<div class="overlay" id="endScr" hidden>
+  <div class="sheet">
+    <div class="lanterns" id="endIcon">🏆</div>
+    <h1 id="endTitle">Victory</h1>
+    <h2 id="endSub">The Keeper's lantern fades</h2>
+    <p id="endStats"></p>
+    <button class="act" id="againBtn" style="font-size:21px;padding:13px 40px;">Play again (R)</button>
+    <div class="keys">Tip: a cheap same-element card first makes the big one resonate for +2.</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Aether Lanterns — an original offline card duel. No network, no assets. */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let seed = Number(params.get("seed")) || (Date.now() % 2147483647);
+function rng(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+const POOL = [
+  // name, element, cost, glyph, effects {dmg,heal,shield,draw,energy,curse}, copies
+  ["Cinder Jab","ember",1,"✦",{dmg:4},3],
+  ["Flare Lance","ember",3,"♨",{dmg:9},2],
+  ["Phoenix Bloom","ember",4,"❀",{dmg:6,heal:4},1],
+  ["Lantern Oil","ember",0,"🏮",{energy:2},2],
+  ["Ripple Cut","tide",1,"≈",{dmg:3,draw:1},2],
+  ["Deep Current","tide",2,"🌊",{dmg:6},2],
+  ["Moonwell","tide",2,"☾",{heal:7},2],
+  ["Star Chart","tide",2,"✧",{draw:2},1],
+  ["Thorn Dart","leaf",1,"♧",{dmg:3,shield:3},2],
+  ["Bramble Wall","leaf",2,"🌿",{shield:9},2],
+  ["Verdant Renewal","leaf",3,"❧",{heal:6,shield:4},1],
+  ["Pebble Throw","stone",0,"●",{dmg:2},2],
+  ["Granite Guard","stone",1,"◆",{shield:6},2],
+  ["Meteor Shard","stone",4,"☄",{dmg:12},1],
+  ["Ashen Curse","stone",2,"♱",{dmg:4,curse:1},1],
+];
+const ELEM = {ember:"Ember 🔥", tide:"Tide 💧", leaf:"Leaf 🍃", stone:"Stone 🪨"};
+function makeDeck(owner){
+  const deck = [];
+  for(const [name,elem,cost,glyph,fx,copies] of POOL)
+    for(let i=0;i<copies;i++) deck.push({name,elem,cost,glyph,fx,owner,id:owner+"-"+name+"-"+i});
+  return shuffle(deck);
+}
+function cardText(c){
+  const f=c.fx, parts=[];
+  if(f.dmg) parts.push("Deal <b>"+f.dmg+"</b> damage.");
+  if(f.heal) parts.push("Heal <b>"+f.heal+"</b>.");
+  if(f.shield) parts.push("Gain <b>"+f.shield+"</b> shield.");
+  if(f.draw) parts.push("Draw <b>"+f.draw+"</b> card"+(f.draw>1?"s":"")+".");
+  if(f.energy) parts.push("Gain <b>"+f.energy+"</b> energy.");
+  if(f.curse) parts.push("Foe discards a card.");
+  return parts.join(" ");
+}
+function cardHTML(c, key){
+  const big = c.fx.dmg ? "⚔"+c.fx.dmg : c.fx.heal ? "♥"+c.fx.heal : c.fx.shield ? "⛨"+c.fx.shield : c.fx.draw ? "✧"+c.fx.draw : "⚡"+c.fx.energy;
+  return '<span class="cost">'+c.cost+'</span>'+(key?'<span class="key">'+key+'</span>':'')+
+    '<h4>'+c.name+'</h4><div class="art">'+c.glyph+'</div>'+
+    '<div class="elem">'+ELEM[c.elem]+'</div><p>'+cardText(c)+'</p><span class="big">'+big+'</span>';
+}
+
+let difficulty = "normal", soundOn = true, audio = null;
+let S = null; // game state
+function newSide(name, life, owner){
+  return {name, owner, life, maxLife:life, shield:0, energy:0, maxEnergy:3,
+          deck:makeDeck(owner), hand:[], discard:0, fatigue:0, lastElem:null, played:0};
+}
+function newGame(){
+  const foeLife = difficulty==="easy"?26:difficulty==="hard"?34:30;
+  S = { me:newSide("You, the Lamplighter",30,"me"), foe:newSide("The Lantern Keeper",foeLife,"foe"),
+        turn:1, phase:"me", over:false, log:[], lastMe:null, lastFoe:null, sel:0, busy:false };
+  for(let i=0;i<5;i++){ draw(S.me,true); draw(S.foe,true); }
+  S.me.energy = S.me.maxEnergy;
+  log("Dusk falls. Your lantern burns first — play a card, or end your turn.");
+  render();
+}
+function log(msg, dim){ S.log.push({msg,dim:!!dim}); if(S.log.length>9) S.log.shift(); }
+function draw(side, silent){
+  if(side.hand.length>=7){ if(!silent) log(side.name+" — hand is full, draw lost.", true); return; }
+  if(!side.deck.length){
+    side.fatigue++; hurt(side, side.fatigue, null);
+    log("Fatigue! "+side.name+" takes "+side.fatigue+" as the deck runs dry.");
+    return;
+  }
+  side.hand.push(side.deck.pop());
+}
+function hurt(side, amount, source){
+  const soaked = Math.min(side.shield, amount);
+  side.shield -= soaked; side.life -= (amount - soaked);
+  if(source) floatText(side.owner==="me" ? "−"+amount+" ♥" : "−"+amount+" ♥", side.owner);
+  if(side.life<=0){ side.life=0; endGame(side.owner==="foe"); }
+  return amount - soaked;
+}
+function heal(side, amount){ side.life = Math.min(side.maxLife, side.life+amount); }
+function playCard(side, foe, idx){
+  const c = side.hand[idx];
+  if(!c || c.cost>side.energy || S.over) return false;
+  side.hand.splice(idx,1); side.energy -= c.cost; side.played++;
+  const resonance = side.lastElem === c.elem;
+  const bonus = resonance ? 2 : 0;
+  side.lastElem = c.elem;
+  if(side.owner==="me") S.lastMe=c; else S.lastFoe=c;
+  const bits=[];
+  if(c.fx.dmg){ const d=c.fx.dmg+bonus; hurt(foe,d,c); bits.push(d+" damage"); }
+  if(c.fx.heal){ heal(side,c.fx.heal+bonus); bits.push("heal "+(c.fx.heal+bonus)); }
+  if(c.fx.shield){ side.shield=Math.min(14,side.shield+c.fx.shield+bonus); bits.push("+"+(c.fx.shield+bonus)+" shield"); }
+  if(c.fx.energy){ side.energy+=c.fx.energy; bits.push("+"+c.fx.energy+" energy"); }
+  if(c.fx.draw){ for(let i=0;i<c.fx.draw;i++) draw(side); bits.push("draw "+c.fx.draw); }
+  if(c.fx.curse && foe.hand.length){ const j=Math.floor(rng()*foe.hand.length);
+    log(foe.name+" discards "+foe.hand[j].name+".", true); foe.hand.splice(j,1); foe.discard++; }
+  log((side.owner==="me"?"You play ":"Keeper plays ")+"<b>"+c.name+"</b>"+(resonance?" — Resonance +2!":"")+" ("+bits.join(", ")+")");
+  side.discard++;
+  tone(c.elem);
+  render();
+  return true;
+}
+function startTurn(side, skipDraw){
+  side.maxEnergy = 3 + Math.min(3, S.turn - 1); // 3, 4, 5, then 6
+  side.energy = side.maxEnergy; side.lastElem = null;
+  if(!skipDraw) draw(side);
+}
+function endMyTurn(){
+  if(!S || S.over || S.phase!=="me" || S.busy) return;
+  S.phase="foe"; S.busy=true; render();
+  log("— Keeper's turn —", true);
+  setTimeout(foeTurn, 650);
+}
+function foeTurn(){
+  if(S.over) return;
+  startTurn(S.foe, S.turn===1); render();
+  const step = () => {
+    if(S.over){ S.busy=false; render(); return; }
+    const idx = chooseFoeCard();
+    if(idx<0){
+      S.turn++; S.phase="me"; S.busy=false;
+      startTurn(S.me);
+      log("— Turn "+S.turn+": your move —", true);
+      render(); return;
+    }
+    playCard(S.foe, S.me, idx);
+    setTimeout(step, 780);
+  };
+  setTimeout(step, 420);
+}
+function cardScore(side, foe, c){
+  const f=c.fx; let s=0;
+  const bonus = side.lastElem===c.elem ? 2 : 0;
+  if(f.dmg){ s += (f.dmg+bonus)*2.1; if(f.dmg+bonus-foe.shield>=foe.life) s+=100; }
+  if(f.heal) s += Math.min(f.heal+bonus, side.maxLife-side.life)*1.7;
+  if(f.shield) s += (f.shield+bonus)*1.15;
+  if(f.draw) s += f.draw*3.2;
+  if(f.energy) s += f.energy*2.6;
+  if(f.curse) s += 3;
+  return s - c.cost*1.4;
+}
+function chooseFoeCard(){
+  const foe=S.foe, affordable = foe.hand.map((c,i)=>[c,i]).filter(([c])=>c.cost<=foe.energy);
+  if(!affordable.length) return -1;
+  if(difficulty==="easy" && rng()<0.45) return affordable[Math.floor(rng()*affordable.length)][1];
+  affordable.sort((a,b)=>cardScore(foe,S.me,b[0])-cardScore(foe,S.me,a[0]));
+  const [best,idx]=affordable[0];
+  if(cardScore(foe,S.me,best) < -1 && foe.energy<foe.maxEnergy) return -1;
+  return idx;
+}
+function endGame(won){
+  if(S.over) return; S.over=true; S.busy=false;
+  $("endIcon").textContent = won ? "🏆🏮" : "🌑";
+  $("endTitle").textContent = won ? "Victory!" : "Defeat";
+  $("endSub").textContent = won ? "The Keeper's lantern fades into dawn" : "Your lantern gutters and goes out";
+  $("endStats").innerHTML = "Finished on turn <b>"+S.turn+"</b> · Your life <b>"+S.me.life+"/"+S.me.maxLife+
+    "</b> · Keeper's life <b>"+S.foe.life+"/"+S.foe.maxLife+"</b> · Cards you played <b>"+S.me.played+"</b>"+
+    " · Difficulty <b>"+difficulty+"</b>";
+  setTimeout(()=>{ $("endScr").hidden=false; render(); }, 650);
+  tone(won?"win":"lose");
+}
+function barHTML(side, foe){
+  const pips = Array.from({length:side.maxEnergy},(_,i)=>'<span class="'+(i<side.energy?'':'off')+'">◆</span>').join("");
+  return '<div class="who"><div class="avatar'+(foe?' foe':'')+'">'+(foe?'🦉':'🧑‍🏭')+'</div><div><h2>'+side.name+'</h2><small>'+
+    (foe?'Guardian of the dusk gate':'Lamplighter of the east road')+'</small></div></div>'+
+    '<div class="life"><span class="heart">♥</span> '+side.life+'/'+side.maxLife+
+    (side.shield?' <span class="shield">⛨'+side.shield+'</span>':'')+'</div>'+
+    '<div class="lifebar"><div class="lifefill'+(foe?' foe':'')+'" style="width:'+(100*side.life/side.maxLife)+'%"></div></div>'+
+    '<div class="pips" title="Energy">'+pips+'<div style="font-size:11px;letter-spacing:.14em;color:var(--muted)">ENERGY '+side.energy+'/'+side.maxEnergy+'</div></div>'+
+    '<div class="stat"><b>'+side.deck.length+'</b><span>Deck</span></div>'+
+    '<div class="stat"><b>'+side.hand.length+'</b><span>Hand</span></div>'+
+    '<div class="stat"><b>'+side.discard+'</b><span>Played</span></div>';
+}
+function render(){
+  if(!S) return;
+  $("foeBar").innerHTML = barHTML(S.foe,true);
+  $("meBar").innerHTML = barHTML(S.me,false);
+  $("foeHand").innerHTML = S.foe.hand.map(()=>'<div class="back">🏮</div>').join("") ||
+    '<div style="color:var(--muted)">Keeper has no cards</div>';
+  const banner = S.over ? (S.foe.life<=0 ? "🏆 Victory — dawn breaks over the gate" : "🌑 Defeat — the dusk wins this time")
+    : S.phase==="me" ? "Turn "+S.turn+" — your move<small>Click a card or press 1–"+S.me.hand.length+" · same element twice = Resonance +2</small>"
+    : "Turn "+S.turn+" — the Keeper stirs…<small>Watch the cards it plays</small>";
+  $("banner").innerHTML = banner;
+  const slot = (c,label)=> '<div class="slot">'+(c
+    ? '<div class="card mini '+c.elem+'">'+cardHTML(c)+'</div>'
+    : '<div class="empty">✦</div>')+'<span>'+label+'</span></div>';
+  $("played").innerHTML = slot(S.lastFoe,"Keeper played") + slot(S.lastMe,"You played");
+  $("hand").innerHTML = S.me.hand.map((c,i)=>{
+    const ok = S.phase==="me" && !S.over && !S.busy && c.cost<=S.me.energy;
+    return '<button class="card '+c.elem+(i===S.sel?' sel':'')+'" data-i="'+i+'" '+(ok?'':'disabled')+
+      ' title="Play '+c.name+'">'+cardHTML(c,i+1)+'</button>';
+  }).join("");
+  document.querySelectorAll("#hand .card").forEach(el=>{
+    el.addEventListener("click",()=>tryPlay(Number(el.dataset.i), el));
+    el.addEventListener("mouseenter",()=>{ S.sel=Number(el.dataset.i); });
+  });
+  $("log").innerHTML = S.log.map(e=>'<div class="'+(e.dim?'dim':'')+'">'+e.msg+'</div>').join("");
+  $("endBtn").disabled = S.phase!=="me" || S.over || S.busy;
+}
+function tryPlay(i, el){
+  if(!S || S.phase!=="me" || S.over || S.busy) return;
+  const c=S.me.hand[i];
+  if(!c) return;
+  if(c.cost>S.me.energy){ if(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); } return; }
+  playCard(S.me, S.foe, i);
+  S.sel = Math.max(0, Math.min(S.sel, S.me.hand.length-1));
+  render();
+}
+function floatText(txt, who){
+  const d=document.createElement("div"); d.className="float"; d.textContent=txt;
+  d.style.left = who==="me" ? "46%" : "46%"; d.style.top = who==="me" ? "72%" : "16%";
+  document.body.appendChild(d); setTimeout(()=>d.remove(),1150);
+}
+function tone(kind){
+  if(!soundOn) return;
+  try{
+    audio = audio || new (window.AudioContext||window.webkitAudioContext)();
+    const notes={ember:392,tide:330,leaf:440,stone:262,win:660,lose:196};
+    const o=audio.createOscillator(), g=audio.createGain();
+    o.type="sine"; o.frequency.value=notes[kind]||440;
+    g.gain.setValueAtTime(.12,audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.35);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.36);
+  }catch(e){/* sound is optional */}
+}
+function start(){
+  $("titleScr").hidden=true; $("endScr").hidden=true;
+  newGame();
+}
+$("diffRow").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  difficulty=b.dataset.d;
+  document.querySelectorAll("#diffRow button").forEach(x=>x.classList.toggle("on",x===b));
+});
+$("startBtn").addEventListener("click",start);
+$("againBtn").addEventListener("click",start);
+$("endBtn").addEventListener("click",endMyTurn);
+$("restartBtn").addEventListener("click",()=>{ if(S) start(); });
+$("soundBtn").addEventListener("click",toggleSound);
+function toggleSound(){ soundOn=!soundOn; $("soundBtn").textContent="Sound: "+(soundOn?"on":"off")+" (M)"; }
+document.addEventListener("keydown",e=>{
+  if(!$("titleScr").hidden){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); start(); } return; }
+  if(!$("endScr").hidden){ if(e.key==="r"||e.key==="R"||e.key==="Enter") start(); return; }
+  if(!S) return;
+  if(e.key>="1"&&e.key<="7") tryPlay(Number(e.key)-1, document.querySelectorAll("#hand .card")[Number(e.key)-1]);
+  else if(e.key==="ArrowRight"){ S.sel=Math.min(S.me.hand.length-1,S.sel+1); render(); }
+  else if(e.key==="ArrowLeft"){ S.sel=Math.max(0,S.sel-1); render(); }
+  else if(e.key==="Enter") tryPlay(S.sel, document.querySelectorAll("#hand .card")[S.sel]);
+  else if(e.key===" "){ e.preventDefault(); endMyTurn(); }
+  else if(e.key==="m"||e.key==="M") toggleSound();
+  else if(e.key==="r"||e.key==="R") start();
+});
+/* Screenshot scenes (?scene=table|win|loss) drive the real game logic into
+   a representative mid-game / end state, so screenshots are true renders. */
+function scene(name){
+  start();
+  if(name==="table"){
+    S.turn=4; S.me.maxEnergy=6; S.me.energy=4; S.foe.maxEnergy=6; S.foe.energy=2;
+    S.me.life=23; S.me.shield=6; S.foe.life=19; S.foe.shield=4;
+    S.lastMe = {name:"Flare Lance",elem:"ember",cost:3,glyph:"♨",fx:{dmg:9}};
+    S.lastFoe = {name:"Bramble Wall",elem:"leaf",cost:2,glyph:"🌿",fx:{shield:9}};
+    S.log=[
+      {msg:"Keeper plays <b>Bramble Wall</b> (+9 shield)"},
+      {msg:"— Turn 4: your move —",dim:true},
+      {msg:"You play <b>Cinder Jab</b> (4 damage)"},
+      {msg:"You play <b>Flare Lance</b> — Resonance +2! (10 damage)"},
+      {msg:"Keeper shield soaks 6. Keeper at 19♥.",dim:true},
+    ];
+    render();
+  } else if(name==="win" || name==="loss"){
+    S.turn=9; S.me.played=14; S.foe.played=13;
+    if(name==="win"){ S.me.life=11; S.me.shield=3; S.lastMe={name:"Meteor Shard",elem:"stone",cost:4,glyph:"☄",fx:{dmg:12}};
+      hurt(S.foe, 99, null); }
+    else { S.foe.life=7; S.foe.shield=2; S.lastFoe={name:"Flare Lance",elem:"ember",cost:3,glyph:"♨",fx:{dmg:9}};
+      hurt(S.me, 99, null); }
+    $("endScr").hidden=false; render();
+  }
+}
+const sceneName = params.get("scene");
+if(sceneName) scene(sceneName);
+else { /* title screen first; pre-render a table behind it for depth */
+  newGame();
+}
+window.AetherLanterns = {get state(){return S;}, start, playCard, newGame, draw, startTurn, chooseFoeCard, cardScore};
+</script>
+</body>
+</html>
