@@ -1,526 +1,791 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aether Lanterns — a card duel</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rewind Duel · 逆时牌局</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root{
-    --ink:#f6ead2; --muted:#c9b896; --gold:#f2c14e; --panel:rgba(20,16,38,.78);
-    --ember:#ff7a45; --tide:#45b7ff; --leaf:#69d98c; --stone:#c9a7ff;
-  }
-  html,body{height:100%;}
-  body{
-    font-family: Georgia, "Times New Roman", serif; color:var(--ink); overflow:hidden;
-    background:
-      radial-gradient(900px 500px at 15% -10%, rgba(255,150,60,.28), transparent 60%),
-      radial-gradient(900px 560px at 88% 110%, rgba(70,120,255,.30), transparent 60%),
-      radial-gradient(600px 400px at 70% 0%, rgba(150,90,255,.20), transparent 60%),
-      linear-gradient(160deg,#171233 0%,#0d2b3a 55%,#10251c 100%);
-  }
-  .stars{position:fixed;inset:0;pointer-events:none;opacity:.75;
-    background-image:radial-gradient(2px 2px at 8% 18%,#fff8,transparent),radial-gradient(1.5px 1.5px at 22% 70%,#fff7,transparent),
-    radial-gradient(2px 2px at 38% 12%,#ffe9b0aa,transparent),radial-gradient(1.5px 1.5px at 55% 82%,#fff6,transparent),
-    radial-gradient(2px 2px at 67% 26%,#fff8,transparent),radial-gradient(1.5px 1.5px at 81% 58%,#ffe9b099,transparent),
-    radial-gradient(2px 2px at 93% 14%,#fff7,transparent),radial-gradient(1.5px 1.5px at 47% 44%,#fff5,transparent);}
-  #app{position:relative;height:100vh;display:flex;flex-direction:column;padding:14px 22px 10px;gap:8px;}
-  .bar{display:flex;align-items:center;gap:18px;background:var(--panel);border:1px solid #f2c14e55;border-radius:16px;padding:10px 18px;box-shadow:0 10px 30px #0008;}
-  .who{display:flex;align-items:center;gap:12px;min-width:230px;}
-  .avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e08a2e 60%,#8a4b12);border:2px solid var(--gold);box-shadow:0 0 18px #f2c14e88;}
-  .avatar.foe{background:radial-gradient(circle at 35% 30%,#cfe6ff,#4a6fd6 60%,#1d2f6e);border-color:#9fc2ff;box-shadow:0 0 18px #6fa8ff88;}
-  .who h2{font-size:21px;letter-spacing:.04em;}
-  .who small{color:var(--muted);font-size:13px;}
-  .life{font-size:30px;font-weight:bold;color:#fff;min-width:118px;}
-  .life .heart{color:#ff6b81;}
-  .life .shield{color:#9fd8ff;font-size:20px;}
-  .lifebar{flex:1;height:16px;background:#0009;border:1px solid #ffffff33;border-radius:99px;overflow:hidden;}
-  .lifefill{height:100%;background:linear-gradient(90deg,#ff6b81,#ffb35c);border-radius:99px;transition:width .5s;}
-  .lifefill.foe{background:linear-gradient(90deg,#6fa8ff,#b18cff);}
-  .stat{text-align:center;min-width:74px;}
-  .stat b{display:block;font-size:22px;color:#fff;}
-  .stat span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
-  .pips{font-size:19px;letter-spacing:3px;color:var(--gold);min-width:128px;text-align:center;}
-  .pips .off{color:#ffffff2e;}
-  #arena{flex:1;display:grid;grid-template-columns:250px 1fr 250px;gap:16px;min-height:0;}
-  .side{background:var(--panel);border:1px solid #ffffff22;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;}
-  .side h3{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);}
-  #log{flex:1;overflow:hidden;font-size:14.5px;line-height:1.45;color:#eadfc6;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;}
-  #log .dim{color:var(--muted);}
-  .how{font-size:13.5px;line-height:1.55;color:var(--muted);}
-  .how b{color:var(--ink);}
-  kbd{background:#fff2;border:1px solid #fff4;border-bottom-width:2px;border-radius:5px;padding:0 5px;font-family:inherit;font-size:12px;color:#fff;}
-  #table{position:relative;border-radius:22px;border:1px solid #f2c14e44;
-    background:radial-gradient(ellipse 70% 60% at 50% 45%, rgba(242,193,78,.16), transparent 70%),linear-gradient(180deg,rgba(30,22,60,.55),rgba(10,30,34,.55));
-    box-shadow:inset 0 0 60px #000a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;}
-  #banner{font-size:27px;letter-spacing:.06em;color:#fff;text-shadow:0 2px 14px #000;min-height:34px;text-align:center;}
-  #banner small{display:block;font-size:15px;color:var(--muted);letter-spacing:.02em;margin-top:3px;}
-  #played{display:flex;gap:22px;align-items:flex-start;min-height:196px;}
-  .slot{text-align:center;}
-  .slot span{display:block;margin-top:7px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);}
-  .empty{width:138px;height:190px;border:2px dashed #ffffff30;border-radius:14px;display:grid;place-items:center;color:#ffffff55;font-size:34px;}
-  #foeHand{display:flex;gap:8px;justify-content:center;min-height:64px;}
-  .back{width:46px;height:64px;border-radius:8px;border:2px solid #9fc2ff88;
-    background:radial-gradient(circle at 50% 42%,#ffe9a8 0 18%,transparent 19%),repeating-linear-gradient(45deg,#24356e 0 8px,#1a2752 8px 16px);
-    box-shadow:0 6px 14px #0009;display:grid;place-items:center;font-size:20px;color:#ffe9a8;}
-  #hand{display:flex;gap:12px;justify-content:center;align-items:flex-end;min-height:212px;padding-top:6px;}
-  .card{width:142px;height:198px;border-radius:15px;padding:10px 11px;position:relative;cursor:pointer;flex:none;
-    background:linear-gradient(165deg,#fff8ea,#f3e2bd 70%,#e6cf9e);color:#2b2118;border:3px solid #8a6a2f;
-    box-shadow:0 12px 24px #000a;transition:transform .16s, box-shadow .16s;text-align:left;font-family:inherit;}
-  .card:hover,.card.sel{transform:translateY(-16px) scale(1.045);box-shadow:0 22px 34px #000c,0 0 0 3px var(--gold);}
-  .card:disabled{cursor:default;filter:saturate(.45) brightness(.82);}
-  .card:disabled:hover{transform:none;box-shadow:0 12px 24px #000a;}
-  .card .cost{position:absolute;top:-11px;left:-11px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#f2c14e 65%,#b97e14);
-    border:2px solid #7a5510;color:#3a2a05;font-size:20px;font-weight:bold;display:grid;place-items:center;box-shadow:0 4px 10px #0008;}
-  .card .key{position:absolute;top:7px;right:9px;font-size:11px;color:#8a6a2f;border:1px solid #8a6a2f88;border-radius:4px;padding:0 4px;}
-  .card h4{font-size:16.5px;line-height:1.12;margin:8px 16px 6px 14px;min-height:37px;}
-  .art{height:66px;border-radius:10px;display:grid;place-items:center;font-size:40px;color:#fff;text-shadow:0 3px 10px #0009;margin-bottom:7px;border:1px solid #0003;}
-  .ember .art{background:radial-gradient(circle at 50% 78%,#ffd166,#ff7a45 55%,#9e2b12);}
-  .tide .art{background:radial-gradient(circle at 50% 25%,#bdeaff,#45b7ff 55%,#14507e);}
-  .leaf .art{background:radial-gradient(circle at 50% 30%,#d8ffd0,#69d98c 55%,#1e6b3a);}
-  .stone .art{background:radial-gradient(circle at 50% 30%,#efe4ff,#a884e8 55%,#4b2d82);}
-  .card .elem{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:bold;}
-  .ember .elem{color:#c24a1d}.tide .elem{color:#1668a8}.leaf .elem{color:#22703f}.stone .elem{color:#6440a8}
-  .card p{font-size:14px;line-height:1.3;margin-top:3px;}
-  .card .big{position:absolute;right:10px;bottom:6px;font-size:27px;font-weight:bold;color:#2b2118;}
-  .mini{width:138px;height:190px;cursor:default;}
-  .mini:hover{transform:none;}
-  .row{display:flex;gap:12px;align-items:center;justify-content:center;}
-  button.act{font-family:inherit;font-size:18px;letter-spacing:.04em;color:#2b1d05;background:linear-gradient(180deg,#ffe9a8,#f2c14e);
-    border:2px solid #8a6a2f;border-radius:99px;padding:11px 30px;cursor:pointer;box-shadow:0 8px 20px #0009;}
-  button.act:hover{filter:brightness(1.07);}
-  button.act:disabled{filter:grayscale(.7) brightness(.75);cursor:default;}
-  button.ghost{background:transparent;color:var(--ink);border-color:#ffffff55;box-shadow:none;font-size:15px;padding:9px 20px;}
-  .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,6,24,.55);z-index:5;}
-  .overlay[hidden]{display:none;}
-  .sheet{text-align:center;max-width:760px;padding:44px 54px;border-radius:26px;background:linear-gradient(170deg,rgba(38,28,78,.94),rgba(12,38,44,.94));
-    border:2px solid #f2c14e88;box-shadow:0 30px 80px #000d;}
-  .sheet .lanterns{font-size:44px;letter-spacing:14px;}
-  .sheet h1{font-size:58px;letter-spacing:.05em;color:#fff;text-shadow:0 4px 24px #f2c14e66;margin:8px 0 4px;}
-  .sheet h2{font-size:20px;font-weight:normal;color:var(--gold);letter-spacing:.28em;text-transform:uppercase;}
-  .sheet p{font-size:17.5px;line-height:1.55;color:#eadfc6;margin:18px auto;max-width:600px;}
-  .diff{display:flex;gap:10px;justify-content:center;margin:16px 0 22px;}
-  .diff button{font-family:inherit;font-size:16px;padding:9px 22px;border-radius:99px;background:transparent;color:var(--ink);border:2px solid #ffffff44;cursor:pointer;}
-  .diff button.on{background:var(--gold);color:#2b1d05;border-color:var(--gold);font-weight:bold;}
-  .sheet .keys{font-size:14px;color:var(--muted);margin-top:18px;line-height:1.7;}
-  .shake{animation:shake .35s;}
-  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-  .float{position:fixed;z-index:6;font-size:34px;font-weight:bold;color:#ffb35c;text-shadow:0 3px 12px #000;pointer-events:none;animation:rise 1.1s forwards;}
-  @keyframes rise{to{transform:translateY(-64px);opacity:0;}}
-  @media (max-width:980px){ .side{display:none;} #arena{grid-template-columns:1fr;} .card{width:118px;height:172px;} }
-
-  /* ===== Pixel-art skin (visual only, gameplay unchanged) ===== */
-  *{border-radius:0 !important; image-rendering:pixelated;}
-  body{
-    font-family:"Courier New",ui-monospace,monospace; letter-spacing:.02em;
-    background:
-      repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px),
-      repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px),
-      linear-gradient(180deg,#141033 0 55%,#0c2a33 55% 78%,#0e2419 78% 100%);
-  }
-  .stars{opacity:1;background-image:
-    linear-gradient(#ffe9a8,#ffe9a8),linear-gradient(#ffffff,#ffffff),linear-gradient(#ffd166,#ffd166),
-    linear-gradient(#ffffff,#ffffff),linear-gradient(#ffe9a8,#ffe9a8),linear-gradient(#ffffff,#ffffff),
-    linear-gradient(#ffd166,#ffd166),linear-gradient(#ffffff,#ffffff),linear-gradient(#ffe9a8,#ffe9a8),
-    linear-gradient(#ffffff,#ffffff),linear-gradient(#ffd166,#ffd166),linear-gradient(#ffffff,#ffffff);
-    background-size:6px 6px,4px 4px,8px 8px,4px 4px,6px 6px,4px 4px,8px 8px,4px 4px,6px 6px,4px 4px,6px 6px,4px 4px;
-    background-position:6% 14%,14% 66%,24% 9%,33% 82%,42% 20%,51% 60%,59% 11%,67% 76%,74% 24%,82% 52%,90% 13%,95% 68%;
-    background-repeat:no-repeat;}
-  .bar,.side,#table,.sheet{
-    background:#191238; border:4px solid #000; outline:2px solid var(--gold); outline-offset:-8px;
-    box-shadow:8px 8px 0 #000;
-  }
-  #table{background:
-      repeating-linear-gradient(0deg, rgba(242,193,78,.07) 0 8px, transparent 8px 16px),
-      repeating-linear-gradient(90deg, rgba(242,193,78,.07) 0 8px, transparent 8px 16px),
-      #14213d; box-shadow:8px 8px 0 #000, inset 0 0 0 4px #000;}
-  .avatar{border:4px solid #000; box-shadow:4px 4px 0 #000; background:linear-gradient(180deg,#ffe9a8 0 45%,#e08a2e 45% 75%,#8a4b12 75%);}
-  .avatar.foe{background:linear-gradient(180deg,#cfe6ff 0 45%,#4a6fd6 45% 75%,#1d2f6e 75%);}
-  .lifebar{height:18px;border:3px solid #000;background:#000;box-shadow:inset 0 0 0 2px #ffffff33;}
-  .lifefill{background:repeating-linear-gradient(90deg,#ff6b81 0 10px,#ffb35c 10px 20px);transition:width .3s steps(6);}
-  .lifefill.foe{background:repeating-linear-gradient(90deg,#6fa8ff 0 10px,#b18cff 10px 20px);}
-  kbd{border:2px solid #fff;box-shadow:2px 2px 0 #000;background:#241a4d;}
-  #banner{font-weight:bold;text-shadow:3px 3px 0 #000;}
-  .empty{border:4px dashed #ffffff55;background:#0d1730;}
-  .back{border:3px solid #000;box-shadow:4px 4px 0 #000;
-    background:linear-gradient(#ffe9a8,#ffe9a8) center 38%/16px 20px no-repeat,
-      repeating-linear-gradient(45deg,#24356e 0 8px,#16224c 8px 16px);}
-  .card{
-    background:linear-gradient(180deg,#fff3d6 0 82%,#e8cf9c 82%); border:4px solid #000;
-    outline:2px solid #8a6a2f; outline-offset:-8px; box-shadow:6px 6px 0 #000;
-    transition:transform .12s steps(3), box-shadow .12s steps(3);
-  }
-  .card:hover,.card.sel{transform:translate(-2px,-14px);box-shadow:10px 16px 0 #000,0 0 0 3px var(--gold);}
-  .card:disabled:hover{transform:none;box-shadow:6px 6px 0 #000;}
-  .card .cost{border:3px solid #000;background:#f2c14e;box-shadow:3px 3px 0 #000;}
-  .card .key{border:2px solid #8a6a2f;background:#fff3d6;}
-  .art{border:3px solid #000;box-shadow:inset 0 0 0 3px #ffffff44;text-shadow:3px 3px 0 #000;}
-  .ember .art{background:repeating-linear-gradient(0deg,#ffd166 0 8px,#ff7a45 8px 16px,#9e2b12 16px 24px);}
-  .tide .art{background:repeating-linear-gradient(0deg,#bdeaff 0 8px,#45b7ff 8px 16px,#14507e 16px 24px);}
-  .leaf .art{background:repeating-linear-gradient(0deg,#d8ffd0 0 8px,#69d98c 8px 16px,#1e6b3a 16px 24px);}
-  .stone .art{background:repeating-linear-gradient(0deg,#efe4ff 0 8px,#a884e8 8px 16px,#4b2d82 16px 24px);}
-  button.act{
-    background:#f2c14e;border:4px solid #000;box-shadow:5px 5px 0 #000;font-weight:bold;
-    transition:transform .08s steps(2), box-shadow .08s steps(2);
-  }
-  button.act:hover{filter:none;transform:translate(-1px,-1px);box-shadow:6px 6px 0 #000;}
-  button.act:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #000;}
-  button.ghost{background:#241a4d;color:var(--ink);}
-  .overlay{background:rgba(6,4,20,.72);}
-  .sheet{background:#191238;box-shadow:12px 12px 0 #000;}
-  .sheet h1{text-shadow:4px 4px 0 #8a4b12,8px 8px 0 #000;letter-spacing:.08em;}
-  .sheet .lanterns{text-shadow:4px 4px 0 #000;}
-  .diff button{border:3px solid #ffffff88;background:#241a4d;box-shadow:4px 4px 0 #000;font-family:inherit;}
-  .diff button.on{background:var(--gold);border-color:#000;}
-  .float{text-shadow:3px 3px 0 #000;animation:rise 1.1s steps(8) forwards;}
-  .shake{animation:shake .35s steps(4);}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--gold:#ffd166;--pink:#ff9ff3;--green:#a3e635;--blue:#7bd3ff;--panel:#1d1533}
+body{background:#0d0918;color:#f2e9d8;font-family:"Courier New",monospace;min-height:100vh;padding:10px;overflow-x:hidden;
+background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 82% 8%,#ffd166 50%,transparent 51%),radial-gradient(3px 3px at 66% 32%,#b8a9d9 50%,transparent 51%),radial-gradient(2px 2px at 28% 64%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 92% 72%,#7bd3ff 50%,transparent 51%),radial-gradient(2px 2px at 44% 88%,#ff9ff3 50%,transparent 51%),linear-gradient(#1c1433 2px,transparent 2px),linear-gradient(90deg,#1c1433 2px,transparent 2px);
+background-size:340px 340px,420px 420px,520px 520px,380px 380px,460px 460px,540px 540px,24px 24px,24px 24px;animation:stars 9s steps(12) infinite}
+@keyframes stars{50%{background-position:8px 4px,-6px 10px,4px -8px,-10px -4px,6px 8px,-4px 6px,0 0,0 0}}
+.gear{position:fixed;font-size:150px;opacity:.07;pointer-events:none;z-index:0;animation:spin 26s steps(48) infinite;line-height:1}
+.gear.g1{top:-42px;right:-30px}.gear.g2{bottom:-55px;left:-38px;animation-direction:reverse;font-size:190px}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.rewinding{animation:rewindFx .7s steps(8)}
+body.rewinding .wrap{animation:shake .7s steps(10)}
+@keyframes rewindFx{0%{filter:hue-rotate(0)}40%{filter:hue-rotate(160deg) saturate(2.4) brightness(1.5)}100%{filter:hue-rotate(360deg)}}
+@keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+.wrap{max-width:900px;margin:0 auto;position:relative;z-index:1}
+h1{text-align:center;font-size:36px;letter-spacing:7px;color:var(--gold);text-shadow:4px 4px 0 #7b2d8b,8px 8px 0 #000;margin:6px 0 2px}
+.sub{text-align:center;color:#b8a9d9;font-size:13px;margin-bottom:10px;letter-spacing:2px}
+.panel{background:rgba(29,21,51,.94);border:4px solid #000;box-shadow:6px 6px 0 #000;padding:10px;margin-bottom:10px;position:relative}
+.panel h2{font-size:15px;color:var(--gold);margin-bottom:6px;letter-spacing:2px}
+.stats{display:flex;flex-wrap:wrap;gap:7px;font-size:12px;margin-bottom:4px;align-items:center}
+.stats span{background:#2c2150;border:2px solid #000;padding:3px 7px;box-shadow:3px 3px 0 #000}
+.bars{display:flex;gap:10px;flex-wrap:wrap;margin:5px 0 2px;font-size:12px}
+.barwrap{flex:1;min-width:150px}
+.bar{height:15px;background:#120d24;border:3px solid #000;position:relative;overflow:hidden}
+.bar i{display:block;height:100%;transition:width .55s steps(9)}
+.bar.hpbar i{background:repeating-linear-gradient(90deg,#ff5b5b 0 10px,#d63a3a 10px 20px)}
+.bar.shbar i{background:repeating-linear-gradient(90deg,#7bd3ff 0 10px,#3a9bd6 10px 20px)}
+/* ===== Timeline ===== */
+.axisWrap{overflow-x:auto;padding:26px 4px 8px;scrollbar-width:thin}
+.axis{position:relative;display:flex;align-items:flex-start;gap:0;min-height:148px;min-width:min-content;padding:0 8px}
+.axis::before{content:"";position:absolute;left:0;right:0;top:17px;height:6px;background:repeating-linear-gradient(90deg,var(--gold) 0 14px,#7b2d8b 14px 28px);box-shadow:0 3px 0 #000}
+.axis::after{content:"Past ⏪ ━▶ Present/Future";position:absolute;right:2px;top:-22px;font-size:11px;color:#b8a9d9;letter-spacing:1px;font-weight:bold}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;padding:0 5px;flex:0 0 auto}
+.node .dot{width:20px;height:20px;background:var(--gold);border:4px solid #000;transform:rotate(45deg);z-index:2;margin-top:7px;box-shadow:3px 3px 0 #000}
+.node.threat .dot{background:var(--pink);animation:pulse .55s steps(2) infinite}
+.node.locked .dot{background:var(--blue)}
+@keyframes pulse{50%{transform:rotate(45deg) scale(1.35);background:#fff}}
+.node .tick{font-size:10px;color:#8a7bb5;margin:5px 0 3px;letter-spacing:1px}
+.node .stem{width:4px;height:12px;background:#57458c}
+.nowPtr{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding:0 6px;color:var(--green);font-size:11px;font-weight:bold}
+.nowPtr .tri{font-size:22px;line-height:1;animation:bob .7s steps(2) infinite;text-shadow:2px 2px 0 #000}
+@keyframes bob{50%{transform:translateY(5px)}}
+.nowPtr .stem{width:4px;height:34px;background:repeating-linear-gradient(var(--green) 0 6px,transparent 6px 12px)}
+.emptyAxis{color:#8a7bb5;font-size:13px;padding:34px 8px 10px}
+.axisLabels{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:bold;margin-top:6px;flex-wrap:wrap}
+.axisLabels .past{color:#7bd3ff;background:#14263d;border:2px solid #000;padding:3px 8px;box-shadow:3px 3px 0 #000}
+.axisLabels .future{color:#a3e635;background:#1d3312;border:2px solid #000;padding:3px 8px;box-shadow:3px 3px 0 #000}
+.sumHint{font-size:13.5px;line-height:1.55;background:#241a45;border:3px solid #57458c;padding:7px 10px;margin-top:7px}
+.sumHint b{color:var(--gold);font-size:15px}
+.sumHint.win{border-color:var(--gold);background:#3d2c10;box-shadow:0 0 16px var(--gold);animation:pulse2 .6s steps(2) infinite}
+.sumHint .need{color:#ff9ff3;font-weight:bold}
+.card .comboTag{position:absolute;top:-14px;right:-10px;background:var(--gold);color:#2a1400;border:3px solid #000;font-size:11px;font-weight:bold;padding:2px 6px;box-shadow:3px 3px 0 #000;z-index:4;animation:bob .6s steps(2) infinite}
+.card.canCombo{outline:4px solid var(--gold);outline-offset:2px;box-shadow:4px 4px 0 #000,0 0 18px var(--gold)}
+.node .zoneTag{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:6;font-size:11px;font-weight:bold;white-space:nowrap;padding:2px 7px;border:3px solid #000;pointer-events:none}
+.node .zoneTag.keep{background:#7bd3ff;color:#0b2233}
+.node .zoneTag.erase{background:#ff5b5b;color:#330b0b}
+.node.eraseZone::after{content:"";position:absolute;left:0;right:0;top:58px;bottom:0;background:repeating-linear-gradient(45deg,rgba(255,60,60,.30) 0 10px,rgba(255,60,60,.12) 10px 20px);border:3px dashed #ff5b5b;pointer-events:none;z-index:5}
+.node.keepZone .card{outline:3px solid #7bd3ff;outline-offset:2px}
+#guide{background:#1d3312;border:3px solid var(--green);padding:8px 11px;font-size:14px;line-height:1.6;margin-bottom:8px}
+#guide b{color:var(--green)}
+#rewindTip{font-size:12.5px;color:var(--gold);line-height:1.5;max-width:340px}
+/* ===== Cards ===== */
+.card{flex:0 0 78px;background:#f2e9d8;color:#1e1733;border:4px solid #555;box-shadow:4px 4px 0 #000;padding:5px 4px 6px;text-align:center;cursor:pointer;position:relative;image-rendering:pixelated;transition:transform .12s steps(3)}
+.card:hover{transform:translateY(-4px)}
+.card .totem{height:38px;margin:1px 2px 3px;border:3px solid #000;display:flex;align-items:center;justify-content:center;font-size:24px;
+background-image:linear-gradient(45deg,rgba(0,0,0,.16) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.16) 75%),linear-gradient(45deg,rgba(0,0,0,.16) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.16) 75%);background-size:10px 10px;background-position:0 0,5px 5px;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.card .v{position:absolute;top:-13px;left:-9px;width:30px;height:30px;background:#1e1733;color:var(--gold);border:3px solid #000;font-size:19px;font-weight:bold;line-height:25px;box-shadow:3px 3px 0 #000;z-index:3}
+.card .n{font-size:12px;font-weight:bold;margin:2px 0}
+.card .e{font-size:10.5px;line-height:1.35;min-height:28px}
+.card .rare{font-size:9px;letter-spacing:2px;color:#6b5b8f}
+.card.atk{background:#ffd9d9}.card.atk .totem{background-color:#ff8f8f}
+.card.def{background:#d9ecff}.card.def .totem{background-color:#8fc9ff}
+.card.heal{background:#dcffd9}.card.heal .totem{background-color:#8fe89a}
+.card.draw{background:#fff3c4}.card.draw .totem{background-color:#ffd166}
+.card.shift{background:#ead9ff}.card.shift .totem{background-color:#b388ff}
+.card.lock{background:#d9f4ff}.card.lock .totem{background-color:#6fd3e7}
+.card.twin{background:#ffe0f2}.card.twin .totem{background-color:#ff9ff3}
+.card.prophecy{background:#e6e0ff}.card.prophecy .totem{background-color:#9d8cff}
+.card.echo{background:#d9ffe8}.card.echo .totem{background-color:#5ee8a8}
+.card.r2{border-color:#3f9e4d}.card.r3{border-color:#2f7fd6}.card.r4{border-color:#8b3fd6;box-shadow:4px 4px 0 #000,0 0 12px #8b3fd6}
+.card.r5{border-color:#e8a020;box-shadow:4px 4px 0 #000,0 0 16px var(--gold);animation:goldGlow .8s steps(2) infinite}
+@keyframes goldGlow{50%{box-shadow:4px 4px 0 #000,0 0 26px #fff2b0}}
+.card.playable{outline:3px solid var(--green);outline-offset:2px}
+.card.selected{outline:4px solid var(--gold);outline-offset:3px;transform:translateY(-10px) scale(1.06)}
+.card.unplayable{opacity:.42;filter:grayscale(.6)}
+.card.target{outline:3px solid var(--pink);outline-offset:2px;animation:blink .5s steps(2) infinite}
+.card.previewNode{outline:5px solid #fff;outline-offset:3px;transform:scale(1.08)}
+.card.shatter{animation:shatter .65s steps(7) forwards}
+@keyframes shatter{30%{transform:translate(3px,-6px) rotate(4deg);filter:brightness(2.2)}100%{transform:translate(-14px,26px) rotate(-16deg) scale(.55);opacity:0;filter:grayscale(1) brightness(2.6)}}
+.card.dealIn{animation:dealIn .38s steps(6)}
+@keyframes dealIn{from{transform:translateY(-34px) rotate(-7deg);opacity:0}}
+@keyframes blink{50%{outline-color:var(--gold)}}
+.slot{flex:0 0 30px;align-self:flex-start;margin-top:34px;height:104px;border:3px dashed #57458c;color:#8a7bb5;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;background:rgba(87,69,140,.13)}
+.slot.ok{border-color:var(--green);color:var(--green);background:rgba(163,230,53,.16);animation:pulse2 .6s steps(2) infinite}
+.slot.no{opacity:.25;cursor:default}
+@keyframes pulse2{50%{background:rgba(163,230,53,.34)}}
+.hand{display:flex;gap:9px;flex-wrap:wrap;padding:14px 2px 6px}
+.hand .card{flex:0 0 84px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}
+button{background:#7b2d8b;color:#fff;border:4px solid #000;box-shadow:4px 4px 0 #000;padding:10px 14px;font-family:inherit;font-size:15px;font-weight:bold;cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+button:disabled{opacity:.38;cursor:default}
+button.gold{background:#e8a020;color:#1e1733}
+button.ghost{background:#2c2150}
+#btnRewind{font-size:20px;padding:14px 24px;background:linear-gradient(180deg,#ffd166,#e8730c);color:#2a1400;letter-spacing:3px;animation:rewPulse 1s steps(2) infinite}
+@keyframes rewPulse{50%{box-shadow:4px 4px 0 #000,0 0 24px var(--gold)}}
+#preview{border:3px dashed var(--pink);background:#2a1230;padding:9px;font-size:13px;line-height:1.65;margin:8px 0}
+#log{height:118px;overflow-y:auto;font-size:13px;line-height:1.6;background:#120d24;border:3px solid #000;padding:8px}
+#log div{border-bottom:1px dashed #3a2c66;padding:1px 0}
+#log .big{color:var(--gold);font-weight:bold;font-size:14px}
+.rules{font-size:13px;line-height:1.75;color:#d8cdf2}
+.rules b{color:var(--gold)}
+.overlay{position:fixed;inset:0;background:rgba(8,4,20,.93);display:flex;align-items:center;justify-content:center;z-index:20;padding:14px}
+.box{background:var(--panel);border:5px solid #000;box-shadow:8px 8px 0 #000,0 0 40px #7b2d8b;max-width:600px;width:100%;padding:24px;text-align:center;max-height:94vh;overflow-y:auto;position:relative}
+.box h1{font-size:44px}
+.box .clock{font-size:74px;line-height:1;animation:spin 14s steps(36) infinite;display:inline-block;text-shadow:5px 5px 0 #000}
+.box .rules{text-align:left;margin:14px 0}
+.hidden{display:none!important}
+.turn{font-size:16px;font-weight:bold;color:var(--green)}
+.diffBtns{display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap}
+.diffBtns button.sel{outline:4px solid var(--gold);outline-offset:2px;background:#e8a020;color:#1e1733}
+.floater{position:absolute;font-size:26px;font-weight:bold;pointer-events:none;z-index:30;text-shadow:3px 3px 0 #000;animation:floatUp 1.05s steps(10) forwards}
+@keyframes floatUp{to{transform:translateY(-72px);opacity:0}}
+.choiceRow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+@media(max-width:560px){h1{font-size:27px;letter-spacing:4px}.card{flex-basis:66px}.hand .card{flex-basis:72px}.card .totem{height:32px;font-size:20px}#btnRewind{font-size:17px;padding:12px 16px}.box h1{font-size:34px}.gear{font-size:100px}}
+/* === Refined presentation layer === */
+body{background:radial-gradient(1000px 600px at 50% -10%,#241a4d 0%,#0d0a24 55%,#07051a 100%)}
+h1{letter-spacing:6px;text-shadow:3px 3px 0 #000,0 0 22px rgba(255,209,102,.35)}
+.card{box-shadow:3px 3px 0 rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -8px 14px rgba(0,0,0,.25);transition:transform .15s ease,box-shadow .15s ease}
+.card:hover{transform:translateY(-5px);box-shadow:5px 7px 0 rgba(0,0,0,.85),0 0 16px rgba(255,209,102,.35)}
+button{box-shadow:3px 3px 0 rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .1s ease,filter .1s ease}
+button:hover{filter:brightness(1.1);transform:translateY(-1px)}
+button:active{transform:translateY(2px);box-shadow:1px 1px 0 rgba(0,0,0,.85)}
+.box{box-shadow:6px 6px 0 rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.14)}
+#btnRewind{box-shadow:4px 4px 0 rgba(0,0,0,.85),0 0 20px rgba(255,209,102,.55),inset 0 1px 0 #fff8}
 </style>
-
 </head>
 <body>
-<div class="stars"></div>
-<div id="app">
-  <div class="bar" id="foeBar"></div>
-  <div id="arena">
-    <aside class="side"><h3>Battle log</h3><div id="log"></div></aside>
-    <main id="table">
-      <div id="foeHand" aria-label="Opponent hand"></div>
-      <div id="banner"></div>
-      <div id="played"></div>
-      <div class="row">
-        <button class="act" id="endBtn">End turn ⏎ Space</button>
-        <button class="act ghost" id="soundBtn">Sound: on (M)</button>
-        <button class="act ghost" id="restartBtn">Restart (R)</button>
-      </div>
-    </main>
-    <aside class="side"><h3>How to play</h3><div class="how">
-      <p>Reduce the <b>Lantern Keeper</b> to 0 life before your own lantern goes out.</p><br>
-      <p>Each turn your <b>energy</b> refills and grows (3 → 6). Cards cost the gold number.</p><br>
-      <p><b>Resonance:</b> play two cards of the same element in one turn and the second hits, heals or guards for <b>+2</b>.</p><br>
-      <p>Shields soak damage first. An empty deck burns: fatigue grows each draw.</p><br>
-      <p><kbd>1</kbd>–<kbd>7</kbd> play a card · <kbd>←</kbd><kbd>→</kbd> choose · <kbd>Enter</kbd> play chosen · <kbd>Space</kbd> end turn</p>
-    </div></aside>
-  </div>
-  <div id="hand" aria-label="Your hand"></div>
-  <div class="bar" id="meBar"></div>
+<div class="gear g1">⚙️</div><div class="gear g2">⚙️</div>
+<div class="wrap">
+<h1>Rewind Duel</h1>
+<div class="sub">Cards you play become history · History can be rewritten · Rewriting has a price</div>
+<div class="panel" id="aiPanel"><h2>🤖 AI Timeline</h2><div class="stats" id="aiStats"></div><div class="bars" id="aiBars"></div>
+<div class="axisLabels"><span class="past">⏪ Past ← Rewind returns here</span><span class="future">Present / Future → New cards extend this way ▶</span></div>
+<div class="axisWrap"><div class="axis" id="aiLine"></div></div><div class="sumHint" id="aiSum"></div></div>
+<div class="panel">
+<div id="guide"></div>
+<div class="turn" id="turnInfo"></div>
+<div class="btns">
+<button id="btnRewind">⏪ Rewind</button><span id="rewindTip" class="hidden"></span>
+<button id="btnDiscard" class="ghost">Discard 1, Draw 2</button>
+<button id="btnReset" class="ghost">Reset Timeline</button>
+<button id="btnEnd">End Turn (Space)</button>
+<button id="btnRestart" class="ghost">Restart</button>
 </div>
-
-<div class="overlay" id="titleScr">
-  <div class="sheet">
-    <div class="lanterns">🏮 ✦ 🏮</div>
-    <h1>Aether Lanterns</h1>
-    <h2>A card duel at dusk</h2>
-    <p>Four elements, one lantern each. Spend energy, chain the same element for Resonance, raise shields against the Keeper's storm — and snuff out the rival flame first.</p>
-    <div class="diff" id="diffRow">
-      <button data-d="easy">Easy · Keeper 26♥</button>
-      <button data-d="normal" class="on">Normal · Keeper 30♥</button>
-      <button data-d="hard">Hard · Keeper 34♥</button>
-    </div>
-    <button class="act" id="startBtn" style="font-size:22px;padding:14px 44px;">Light the lanterns — start</button>
-    <div class="keys">Mouse: click a card to play it &nbsp;·&nbsp; Keys <kbd>1</kbd>–<kbd>7</kbd> play, <kbd>Space</kbd> ends your turn, <kbd>M</kbd> sound</div>
-  </div>
+<div id="preview" class="hidden"></div>
+<div id="hint" style="font-size:13px;color:#b8a9d9;line-height:1.6"></div>
 </div>
-
-<div class="overlay" id="endScr" hidden>
-  <div class="sheet">
-    <div class="lanterns" id="endIcon">🏆</div>
-    <h1 id="endTitle">Victory</h1>
-    <h2 id="endSub">The Keeper's lantern fades</h2>
-    <p id="endStats"></p>
-    <button class="act" id="againBtn" style="font-size:21px;padding:13px 40px;">Play again (R)</button>
-    <div class="keys">Tip: a cheap same-element card first makes the big one resonate for +2.</div>
-  </div>
+<div class="panel" id="myPanel"><h2>🧑 Your Timeline</h2><div class="stats" id="myStats"></div><div class="bars" id="myBars"></div>
+<div class="axisLabels"><span class="past">⏪ Past ← Rewind returns here</span><span class="future">Present / Future → New cards extend this way ▶</span></div>
+<div class="axisWrap"><div class="axis" id="myLine"></div></div><div class="sumHint" id="mySum"></div>
+<h2 style="margin-top:8px">Your Hand (click a card, then click a + slot on the timeline to insert it)</h2><div class="hand" id="hand"></div></div>
+<div class="panel"><h2>📜 Duel Log</h2><div id="log"></div></div>
+<div class="panel rules">
+<b>Core — Rewind:</b> Click the highlighted "⏪ Rewind" button and pick a node on either timeline. Check the preview first (which cards will be erased, chain gains, and Time Debt), then confirm to turn time back: cards to the right of the node shatter into the discard pile, you regain that node's effect, and up to 2 nodes before it <b>chain-trigger</b> again (erase more cards for a longer chain). Rewind charges: +1 when your timeline reaches 3 and again at 5 cards, +1 from an "Echo" card (max 3).
+<b>Time Debt stacks:</b> Erase cards from your opponent's timeline and they gain that many Debt tokens (up to 3 per Rewind); at the end of the Debt holder's turn they choose how to collect: force a discard / reclaim a discard / deal 3 Time Damage / draw 2 cards.
+<b>Playing cards:</b> Click a card in hand, then click a + slot on your timeline to insert it (left ≤ card ≤ right) — not just at the end. Special cards: <b>Time Shift</b> changes an adjacent card's value by ±1, <b>Time Lock</b> keeps a node from being erased by Rewind, <b>Twin</b> copies the value on its left, <b>Prophecy</b> lets you look at the top 3 cards of your deck and pick 1, and <b>Echo</b> restores a Rewind charge.
+<b>Winning:</b> Three consecutive cards with different values totaling 9 (1-3-5 / 2-3-4), kept through your opponent's turn, wins; or reduce your opponent's HP to 0; if both decks and hands run out, HP + timeline total decides. Draw 2 and take 2 actions each turn (1 action on the first turn), 12 turns max, about 5–9 minutes per game.
 </div>
-
+</div>
+<div class="overlay" id="titleScreen"><div class="box">
+<div class="clock">🕰️</div>
+<h1>Rewind Duel</h1><div class="sub">REWIND DUEL · History can be rewritten — at a price</div>
+<div class="rules">
+Every card you play is pinned to the timeline and becomes history.<br>
+· Click a card, then a + slot, to <b>insert</b> it into your timeline (left ≤ card ≤ right). Build three consecutive different values totaling <b>9</b> in order and keep them through your opponent's turn to win<br>
+· <b>⏪ Rewind is your core weapon</b>: turn time back to any node, erase the history after it, and <b>chain-trigger</b> older nodes again<br>
+· Erasing your opponent's cards leaves you owing stacking <b>Time Debt</b>, and they choose how to collect<br>
+· Five special cards — Time Shift, Time Lock, Twin, Prophecy, and Echo — rewrite the moments themselves<br>
+· Draw 2 and take 2 actions each turn (1 on the first turn); 12 turns max, about 5–9 minutes per game
+</div>
+<div style="font-size:14px;color:#b8a9d9">Choose AI difficulty</div>
+<div class="diffBtns">
+<button data-diff="easy" class="ghost">Easy</button>
+<button data-diff="normal" class="ghost">Normal</button>
+<button data-diff="hard" class="ghost sel">Hard</button>
+</div>
+<button class="gold" id="btnStart" style="font-size:20px;padding:15px 38px">⏳ Start Duel</button>
+</div></div>
+<div class="overlay hidden" id="choiceScreen"><div class="box">
+<h1 id="choiceTitle" style="font-size:28px"></h1>
+<div class="rules" id="choiceText" style="text-align:center"></div>
+<div class="choiceRow" id="choiceRow"></div>
+</div></div>
+<div class="overlay hidden" id="endScreen"><div class="box">
+<div class="clock">⏰</div>
+<h1 id="endTitle"></h1><div class="rules" id="endText" style="text-align:center"></div>
+<button class="gold" id="btnAgain" style="font-size:18px;padding:13px 30px">Play Again</button>
+</div></div>
 <script>
 "use strict";
-/* Aether Lanterns — an original offline card duel. No network, no assets. */
-const $ = id => document.getElementById(id);
-const params = new URLSearchParams(location.search);
-let seed = Number(params.get("seed")) || (Date.now() % 2147483647);
-function rng(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
-const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-
-const POOL = [
-  // name, element, cost, glyph, effects {dmg,heal,shield,draw,energy,curse}, copies
-  ["Cinder Jab","ember",1,"✦",{dmg:4},3],
-  ["Flare Lance","ember",3,"♨",{dmg:9},2],
-  ["Phoenix Bloom","ember",4,"❀",{dmg:6,heal:4},1],
-  ["Lantern Oil","ember",0,"🏮",{energy:2},2],
-  ["Ripple Cut","tide",1,"≈",{dmg:3,draw:1},2],
-  ["Deep Current","tide",2,"🌊",{dmg:6},2],
-  ["Moonwell","tide",2,"☾",{heal:7},2],
-  ["Star Chart","tide",2,"✧",{draw:2},1],
-  ["Thorn Dart","leaf",1,"♧",{dmg:3,shield:3},2],
-  ["Bramble Wall","leaf",2,"🌿",{shield:9},2],
-  ["Verdant Renewal","leaf",3,"❧",{heal:6,shield:4},1],
-  ["Pebble Throw","stone",0,"●",{dmg:2},2],
-  ["Granite Guard","stone",1,"◆",{shield:6},2],
-  ["Meteor Shard","stone",4,"☄",{dmg:12},1],
-  ["Ashen Curse","stone",2,"♱",{dmg:4,curse:1},1],
-];
-const ELEM = {ember:"Ember 🔥", tide:"Tide 💧", leaf:"Leaf 🍃", stone:"Stone 🪨"};
-function makeDeck(owner){
-  const deck = [];
-  for(const [name,elem,cost,glyph,fx,copies] of POOL)
-    for(let i=0;i<copies;i++) deck.push({name,elem,cost,glyph,fx,owner,id:owner+"-"+name+"-"+i});
-  return shuffle(deck);
+const MAXHP=30,MAXSHIELD=14,MAXREW=3;
+const TYPES={
+ atk:{n:"Rift Moment",icon:"⚔️",desc:v=>"Deal "+(v+1)+" damage"},
+ def:{n:"Still Moment",icon:"🛡️",desc:v=>"Gain "+(v+2)+" shield"},
+ heal:{n:"Mending Moment",icon:"💚",desc:v=>"Restore "+v+" HP"},
+ draw:{n:"Glimpse Moment",icon:"👁️",desc:v=>"Draw "+(v>=4?2:1)+" card(s)"},
+ shift:{n:"Time Shift",icon:"🌀",desc:v=>"Adjacent card ±1"},
+ lock:{n:"Time Lock",icon:"🔒",desc:v=>"Locked node · +2 shield"},
+ twin:{n:"Twin",icon:"👥",desc:v=>"Copy value on its left"},
+ prophecy:{n:"Prophecy",icon:"🔮",desc:v=>"Top 3 of deck, pick 1"},
+ echo:{n:"Echo",icon:"🔔",desc:v=>"+1 Rewind · Draw 1"}
+};
+const RARE=["","Common","Fine","Rare","Epic","Legendary"];
+let seed=Date.now()%2147483647;
+function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function mkCard(v,type){return{v,type,name:TYPES[type].n,icon:TYPES[type].icon,locked:false}}
+function makeDeck(){
+ const d=[];const base=[[1,"atk"],[1,"def"],[1,"draw"],[2,"atk"],[2,"def"],[2,"heal"],[2,"draw"],[3,"atk"],[3,"def"],[3,"heal"],[3,"draw"],[4,"atk"],[4,"def"],[4,"heal"],[5,"atk"],[5,"def"],[3,"atk"]];
+ for(const b of base)d.push(mkCard(b[0],b[1]));
+ d.push(mkCard(2,"shift"),mkCard(4,"shift"),mkCard(3,"lock"),mkCard(3,"twin"),mkCard(2,"prophecy"),mkCard(1,"echo"));
+ return shuffle(d);
 }
-function cardText(c){
-  const f=c.fx, parts=[];
-  if(f.dmg) parts.push("Deal <b>"+f.dmg+"</b> damage.");
-  if(f.heal) parts.push("Heal <b>"+f.heal+"</b>.");
-  if(f.shield) parts.push("Gain <b>"+f.shield+"</b> shield.");
-  if(f.draw) parts.push("Draw <b>"+f.draw+"</b> card"+(f.draw>1?"s":"")+".");
-  if(f.energy) parts.push("Gain <b>"+f.energy+"</b> energy.");
-  if(f.curse) parts.push("Foe discards a card.");
-  return parts.join(" ");
+function newPlayer(){return{hp:MAXHP,shield:0,deck:makeDeck(),hand:[],line:[],discard:[],rewinds:2,debt:0,miles:{},seq:0}}
+function drawCards(p,n,log,name){
+ let got=0;for(let i=0;i<n&&p.deck.length;i++){p.hand.push(p.deck.pop());got++}
+ if(got&&log)log(name+" drew "+got+" card(s)");return got;
 }
-function cardHTML(c, key){
-  const big = c.fx.dmg ? "⚔"+c.fx.dmg : c.fx.heal ? "♥"+c.fx.heal : c.fx.shield ? "⛨"+c.fx.shield : c.fx.draw ? "✧"+c.fx.draw : "⚡"+c.fx.energy;
-  return '<span class="cost">'+c.cost+'</span>'+(key?'<span class="key">'+key+'</span>':'')+
-    '<h4>'+c.name+'</h4><div class="art">'+c.glyph+'</div>'+
-    '<div class="elem">'+ELEM[c.elem]+'</div><p>'+cardText(c)+'</p><span class="big">'+big+'</span>';
+function insertOk(line,card,pos){
+ const v=effV(line,card,pos);
+ const L=pos>0?line[pos-1].v:null,R=pos<line.length?line[pos].v:null;
+ return (L===null||v>=L)&&(R===null||v<=R);
 }
-
-let difficulty = "normal", soundOn = true, audio = null;
-let S = null; // game state
-function newSide(name, life, owner){
-  return {name, owner, life, maxLife:life, shield:0, energy:0, maxEnergy:3,
-          deck:makeDeck(owner), hand:[], discard:0, fatigue:0, lastElem:null, played:0};
+function effV(line,card,pos){
+ if(card.type!=="twin")return card.v;
+ if(pos>0)return line[pos-1].v;
+ if(pos<line.length)return line[pos].v;
+ return card.v;
 }
-function newGame(){
-  const foeLife = difficulty==="easy"?26:difficulty==="hard"?34:30;
-  S = { me:newSide("You, the Lamplighter",30,"me"), foe:newSide("The Lantern Keeper",foeLife,"foe"),
-        turn:1, phase:"me", over:false, log:[], lastMe:null, lastFoe:null, sel:0, busy:false };
-  for(let i=0;i<5;i++){ draw(S.me,true); draw(S.foe,true); }
-  S.me.energy = S.me.maxEnergy;
-  log("Dusk falls. Your lantern burns first — play a card, or end your turn.");
-  render();
+function anyInsert(line,card){for(let p=0;p<=line.length;p++)if(insertOk(line,card,p))return true;return false}
+function comboWin(line){
+ for(let i=0;i+2<line.length;i++){const x=line[i],y=line[i+1],z=line[i+2];
+  if(x.v!==y.v&&y.v!==z.v&&x.v!==z.v&&x.v+y.v+z.v===9&&(x.seq||0)<(y.seq||0)&&(y.seq||0)<(z.seq||0))return true;}
+ return false;
 }
-function log(msg, dim){ S.log.push({msg,dim:!!dim}); if(S.log.length>9) S.log.shift(); }
-function draw(side, silent){
-  if(side.hand.length>=7){ if(!silent) log(side.name+" — hand is full, draw lost.", true); return; }
-  if(!side.deck.length){
-    side.fatigue++; hurt(side, side.fatigue, null);
-    log("Fatigue! "+side.name+" takes "+side.fatigue+" as the deck runs dry.");
-    return;
+function threats(line){
+ let t=0;
+ for(let i=0;i+1<line.length;i++){const a=line[i].v,b=line[i+1].v,need=9-a-b;
+  if(a!==b&&need>=1&&need<=5&&need!==a&&need!==b)t++;}
+ return t;
+}
+function lineSum(p){return p.line.reduce((s,c)=>s+c.v,0)}
+let FX=null;
+function applyEffect(me,foe,card,log,name,scale){
+ scale=scale||1;
+ const tag=scale<1?" (chain)":"";
+ if(card.type==="atk"){let dmg=Math.max(1,Math.round((card.v+1)*scale));const blocked=Math.min(foe.shield,dmg);foe.shield-=blocked;dmg-=blocked;foe.hp-=dmg;
+  log(name+' "'+card.name+" · "+card.v+'"'+tag+" dealt "+(dmg+blocked)+" damage"+(blocked?" (shield blocked "+blocked+")":""));
+  if(FX)FX(foe,"-"+(dmg+blocked),"#ff7b7b");}
+ else if(card.type==="def"){const g=Math.round((card.v+2)*scale);me.shield=Math.min(MAXSHIELD,me.shield+g);log(name+' "'+card.name+" · "+card.v+'"'+tag+" shield +"+g);if(FX)FX(me,"🛡️+"+g,"#7bd3ff");}
+ else if(card.type==="heal"){const g=Math.max(1,Math.round(card.v*scale));me.hp=Math.min(MAXHP,me.hp+g);log(name+' "'+card.name+" · "+card.v+'"'+tag+" restored "+g+" HP");if(FX)FX(me,"+"+g,"#a3e635");}
+ else if(card.type==="draw"){drawCards(me,card.v>=4?2:1,log,name);log(name+' "'+card.name+" · "+card.v+'" glimpsed the future');}
+ else if(card.type==="lock"){me.shield=Math.min(MAXSHIELD,me.shield+2);log(name+' "Time Lock · '+card.v+'" pinned this moment, shield +2');if(FX)FX(me,"🔒","#7bd3ff");}
+ else if(card.type==="echo"){if(me.rewinds<MAXREW)me.rewinds++;drawCards(me,1,log,name);log(name+' "Echo" ⏪ restored a Rewind charge (now '+me.rewinds+")");if(FX)FX(me,"⏪+1","#ffd166");}
+ else if(card.type==="twin"){log(name+' "Twin" copied value '+card.v);drawCards(me,1,log,name);}
+ else if(card.type==="shift"){log(name+' "Time Shift" warped an adjacent moment');}
+ else if(card.type==="prophecy"){log(name+' "Prophecy" looked at the top of the deck');}
+}
+function shiftNeighbors(p,pos,log,name){
+ const idxs=[pos-1,pos+1].filter(i=>i>=0&&i<p.line.length);
+ let best=null;
+ for(const i of idxs)for(const d of[-1,1]){
+  const nv=p.line[i].v+d;if(nv<1||nv>5)continue;
+  const old=p.line[i].v;p.line[i].v=nv;
+  const score=(comboWin(p.line)?100:0)+threats(p.line)*10;
+  p.line[i].v=old;
+  if(!best||score>best.score)best={i,nv,score};
+ }
+ if(best){const c=p.line[best.i];log(name+" 🌀 Time Shift: adjacent \""+c.name+"\" value "+c.v+" → "+best.nv);c.v=best.nv;}
+}
+function gainMilestone(p,log,name){
+ for(const m of[3,5])if(p.line.length>=m&&!p.miles[m]){p.miles[m]=1;
+  if(p.rewinds<MAXREW){p.rewinds++;log(name+" ⏳ timeline reached "+m+" nodes, ⏪ Rewind +1 (now "+p.rewinds+")");}}
+}
+function playCard(me,foe,idx,pos,log,name,autoProphecy){
+ const card=me.hand[idx];if(!card)return false;
+ if(pos===undefined)pos=me.line.length;
+ if(!insertOk(me.line,card,pos))return false;
+ me.hand.splice(idx,1);
+ card.v=effV(me.line,card,pos);
+ if(card.type==="lock")card.locked=true;
+ card.seq=++me.seq;me.line.splice(pos,0,card);
+ log(name+" inserted value "+card.v+" \""+card.name+"\" at timeline node "+(pos+1));
+ if(card.type==="shift")shiftNeighbors(me,pos,log,name);
+ if(card.type==="prophecy"&&!autoProphecy&&name==="You"){
+   applyEffect(me,foe,card,log,name);gainMilestone(me,log,name);return"prophecy";
+ }
+ if(card.type==="prophecy"){prophecyAuto(me,log,name);}
+ else applyEffect(me,foe,card,log,name);
+ gainMilestone(me,log,name);
+ return true;
+}
+function prophecyAuto(p,log,name){
+ const top=p.deck.slice(-3);if(!top.length)return;
+ let bi=0,bs=-1e9;
+ top.forEach((c,i)=>{let s=c.v;if(anyInsert(p.line,c))s+=6;
+  if(p.line.length>=2){const a=p.line[p.line.length-2].v,b=p.line[p.line.length-1].v;if(a+b+c.v===9&&a!==b&&b!==c.v&&a!==c.v)s+=50;}
+  if(c.type==="echo"||c.type==="lock")s+=4;if(s>bs){bs=s;bi=i;}});
+ const picked=top[bi];
+ p.deck.splice(p.deck.length-top.length+bi,1);
+ p.hand.push(picked);
+ log(name+" 🔮 Prophecy picked value "+picked.v+" \""+picked.name+"\"");
+}
+function rewindPreview(actor,owner,ownerIsActor,idx){
+ const node=owner.line[idx];if(!node)return null;
+ const right=owner.line.slice(idx+1);
+ const cleared=right.filter(c=>!c.locked),kept=right.filter(c=>c.locked);
+ const chainN=cleared.length>=3?2:cleared.length>=1?1:0;
+ const chain=[];for(let i=idx-1;i>=0&&chain.length<chainN;i--)chain.push(owner.line[i]);
+ return{node,cleared,kept,chain,debt:ownerIsActor?0:Math.min(3,cleared.length),
+  breaksThreat:threats(owner.line)>0&&!ownerIsActor};
+}
+function rewind(actor,actorFoe,owner,ownerIsActor,idx,log,name){
+ if(actor.rewinds<=0||idx<0||idx>=owner.line.length)return false;
+ const pv=rewindPreview(actor,owner,ownerIsActor,idx);
+ actor.rewinds--;
+ owner.line=owner.line.slice(0,idx+1).concat(pv.kept);
+ owner.discard.push(...pv.cleared);
+ log("⏪⏪ "+name+" rewound to value "+pv.node.v+" \""+pv.node.name+"\"; time turned back, erasing "+pv.cleared.length+" card(s)"+(pv.kept.length?" ("+pv.kept.length+" Time Lock node(s) stayed)":""),true);
+ if(pv.debt>0){actorFoe.debt+=pv.debt;log("🪙 Rewriting the opponent's history created "+pv.debt+" Time Debt (opponent now holds "+actorFoe.debt+")");}
+ applyEffect(actor,actorFoe,pv.node,log,name,1);
+ pv.chain.forEach((c,i)=>{log("🔗 Rewind chain "+(i+1)+": re-triggered value "+c.v+" \""+c.name+"\"",true);applyEffect(actor,actorFoe,c,log,name,.6);});
+ return true;
+}
+function settleDebtChoice(holder,other,choice,log,holderName){
+ if(holder.debt<=0)return;
+ holder.debt--;
+ if(choice==="discard"&&other.hand.length){
+  const i=Math.floor(rnd()*other.hand.length);const c=other.hand.splice(i,1)[0];other.discard.push(c);
+  log("🪙 Time Debt — Collect: "+holderName+" made the opponent randomly discard value "+c.v+" \""+c.name+"\"");
+ }else if(choice==="steal"&&other.discard.length){
+  const c=other.discard.pop();holder.hand.push(c);
+  log("🪙 Time Debt — Reclaim: "+holderName+" took value "+c.v+" \""+c.name+"\" back from the discard pile");
+ }else if(choice==="hurt"){
+  const blocked=Math.min(other.shield,3);other.shield-=blocked;other.hp-=(3-blocked);
+  log("🪙 Time Debt — Time Damage: "+holderName+" dealt 3 time damage");if(FX)FX(other,"-3","#ff9ff3");
+ }else{drawCards(holder,2,log,holderName);log("🪙 Time Debt — Borrow Time: "+holderName+" drew 2 cards");}
+}
+function aiDebtChoice(holder,other){
+ if(other.hand.length>=3)return"discard";
+ if(other.hp<=6)return"hurt";
+ if(holder.hand.length<=2)return"draw";
+ if(other.discard.length)return"steal";
+ return"draw";
+}
+function checkEnd(me,foe){
+ if(foe.hp<=0)return"me-hp";
+ if(me.hp<=0)return"foe-hp";
+ return null;
+}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function evalState(me,foe){
+ let s=0;
+ s+=(me.hp-foe.hp)*3+(me.shield-foe.shield)*1.1;
+ s+=lineSum(me)*.7-lineSum(foe)*.7;
+ s+=threats(me.line)*16-threats(foe.line)*18;
+ s+=(me.rewinds-foe.rewinds)*11+(me.debt-foe.debt)*5;
+ s+=me.hand.length*1.6-foe.hand.length*1.2;
+ s+=me.line.filter(c=>c.locked).length*4-foe.line.filter(c=>c.locked).length*4;
+ if(me.line.length){const last=me.line[me.line.length-1].v;s+=(5-last)*1.4;}
+ if(foe.line.length>=2){const a=foe.line[foe.line.length-2].v,b=foe.line[foe.line.length-1].v,need=9-a-b;
+  if(a!==b&&need>=1&&need<=5&&need!==a&&need!==b&&foe.hand.some(c=>c.v===need))s-=42;}
+ if(me.line.length>=2){const a=me.line[me.line.length-2].v,b=me.line[me.line.length-1].v,need=9-a-b;
+  if(a!==b&&need>=1&&need<=5&&need!==a&&need!==b&&me.hand.some(c=>c.v===need))s+=34;}
+ return s;
+}
+function legalActions(me,foe){
+ const acts=[];
+ me.hand.forEach((c,i)=>{for(let p=0;p<=me.line.length;p++)if(insertOk(me.line,c,p))acts.push({kind:"play",idx:i,pos:p});});
+ if(me.rewinds>0){
+  me.line.forEach((c,i)=>{if(i<me.line.length-1)acts.push({kind:"rewind",own:true,idx:i});});
+  foe.line.forEach((c,i)=>acts.push({kind:"rewind",own:false,idx:i}));
+ }
+ if(me.hand.length)acts.push({kind:"discard"});
+ if(me.line.length>=3)acts.push({kind:"reset"});
+ return acts;
+}
+function doAction(me,foe,act,log,name){
+ if(act.kind==="play")return playCard(me,foe,act.idx,act.pos,log,name,true);
+ if(act.kind==="rewind")return act.own?rewind(me,foe,me,true,act.idx,log,name):rewind(me,foe,foe,false,act.idx,log,name);
+ if(act.kind==="discard"){
+  if(me.hand.length){
+   let i=Math.floor(rnd()*me.hand.length);
+   if(name==="AI"){let bs=1e9;me.hand.forEach((c,j)=>{let sc=c.v+(anyInsert(me.line,c)?8:0)+(c.type==="echo"?6:0);if(sc<bs){bs=sc;i=j;}});}
+   const c=me.hand.splice(i,1)[0];me.discard.push(c);log(name+" discarded value "+c.v+" \""+c.name+"\" to cycle cards");}
+  drawCards(me,2,log,name);return true;
+ }
+ if(act.kind==="reset"){me.discard.push(...me.line.filter(c=>!c.locked));me.line=me.line.filter(c=>c.locked);log(name+" reset their timeline (Time Lock nodes stayed)");return true;}
+ return false;
+}
+function aiChoose(me,foe,diff){
+ diff=diff||"hard";
+ const acts=legalActions(me,foe);
+ if(!acts.length)return{kind:"discard"};
+ if(diff==="easy"){
+  const plays=acts.filter(a=>a.kind==="play"&&a.pos===me.line.length);
+  if(plays.length&&rnd()<.85)return plays[Math.floor(rnd()*plays.length)];
+  return acts[Math.floor(rnd()*acts.length)];
+ }
+ let best=null,bs=-1e18;
+ for(const act of acts){
+  const m2=clone(me),f2=clone(foe);
+  const before=evalState(me,foe);
+  if(!doAction(m2,f2,act,()=>{},"AI"))continue;
+  let s=evalState(m2,f2)-before;
+  const end=checkEnd(m2,f2);
+  if(end&&end.startsWith("me"))s+=1000;
+  if(end&&end.startsWith("foe"))s-=1000;
+  if(comboWin(m2.line))s+=420;
+  if(comboWin(f2.line))s-=260;
+  if(act.kind==="play"){
+   const c=me.hand[act.idx];
+   if(diff==="hard"&&me.line.length>=2){
+    const a=me.line[me.line.length-2].v,b=me.line[me.line.length-1].v,need=9-a-b;
+    if(c.v===need&&!comboWin(m2.line))s-=13;
+   }
+   if(c.type==="heal"&&me.hp>22)s-=6;
+   if(c.type==="atk"&&foe.shield>=8)s-=4;
   }
-  side.hand.push(side.deck.pop());
+  if(act.kind==="rewind"){
+   const pv=rewindPreview(me,act.own?me:foe,act.own,act.idx);
+   s+=pv.chain.length*3-pv.debt*4.5;
+   if(!act.own&&pv.breaksThreat)s+=20;
+   if(me.rewinds===1&&pv.cleared.length===0)s-=16;
+  }
+  if(act.kind==="discard")s-=3;
+  if(act.kind==="reset")s-=8;
+  if(diff==="normal")s+=rnd()*14;
+  if(s>bs){bs=s;best=act;}
+ }
+ return best||acts[0];
 }
-function hurt(side, amount, source){
-  const soaked = Math.min(side.shield, amount);
-  side.shield -= soaked; side.life -= (amount - soaked);
-  if(source) floatText(side.owner==="me" ? "−"+amount+" ♥" : "−"+amount+" ♥", side.owner);
-  if(side.life<=0){ side.life=0; endGame(side.owner==="foe"); }
-  return amount - soaked;
+function simpleChoose(me,foe){
+ const plays=me.hand.map((c,i)=>({c,i})).filter(x=>insertOk(me.line,x.c,me.line.length));
+ if(plays.length)return{kind:"play",idx:plays[0].i,pos:me.line.length};
+ if(me.hand.length)return{kind:"discard"};
+ return{kind:"reset"};
 }
-function heal(side, amount){ side.life = Math.min(side.maxLife, side.life+amount); }
-function playCard(side, foe, idx){
-  const c = side.hand[idx];
-  if(!c || c.cost>side.energy || S.over) return false;
-  side.hand.splice(idx,1); side.energy -= c.cost; side.played++;
-  const resonance = side.lastElem === c.elem;
-  const bonus = resonance ? 2 : 0;
-  side.lastElem = c.elem;
-  if(side.owner==="me") S.lastMe=c; else S.lastFoe=c;
-  const bits=[];
-  if(c.fx.dmg){ const d=c.fx.dmg+bonus; hurt(foe,d,c); bits.push(d+" damage"); }
-  if(c.fx.heal){ heal(side,c.fx.heal+bonus); bits.push("heal "+(c.fx.heal+bonus)); }
-  if(c.fx.shield){ side.shield=Math.min(14,side.shield+c.fx.shield+bonus); bits.push("+"+(c.fx.shield+bonus)+" shield"); }
-  if(c.fx.energy){ side.energy+=c.fx.energy; bits.push("+"+c.fx.energy+" energy"); }
-  if(c.fx.draw){ for(let i=0;i<c.fx.draw;i++) draw(side); bits.push("draw "+c.fx.draw); }
-  if(c.fx.curse && foe.hand.length){ const j=Math.floor(rng()*foe.hand.length);
-    log(foe.name+" discards "+foe.hand[j].name+".", true); foe.hand.splice(j,1); foe.discard++; }
-  log((side.owner==="me"?"You play ":"Keeper plays ")+"<b>"+c.name+"</b>"+(resonance?" — Resonance +2!":"")+" ("+bits.join(", ")+")");
-  side.discard++;
-  tone(c.elem);
-  render();
-  return true;
+function simulate(diffA,diffB){
+ const A=newPlayer(),B=newPlayer();const log=()=>{};
+ drawCards(A,5);drawCards(B,5);
+ let turn=0;
+ const chooser=d=>d==="simple"?simpleChoose:(m,f)=>aiChoose(m,f,d);
+ while(turn<12){
+  turn++;
+  for(const pair of[[A,B,diffA],[B,A,diffB]]){
+   const me=pair[0],foe=pair[1],diff=pair[2];
+   if(comboWin(me.line))return{winner:me===A?"A":"B",turns:turn,how:"combo-survived"};
+   if(turn>1||me===B)drawCards(me,2);
+   const maxA=(turn===1&&me===A)?1:2;
+   for(let a=0;a<maxA;a++){
+    const end=checkEnd(me,foe);
+    if(end)return{winner:end.startsWith("me")?(me===A?"A":"B"):(me===A?"B":"A"),turns:turn,how:end};
+    if(!me.hand.length&&!me.deck.length)break;
+    doAction(me,foe,chooser(diff)(me,foe),log,me===A?"A":"B");
+   }
+   while(me.debt>0)settleDebtChoice(me,foe,aiDebtChoice(me,foe),log,"");
+   const end=checkEnd(me,foe);
+   if(end)return{winner:end.startsWith("me")?(me===A?"A":"B"):(me===A?"B":"A"),turns:turn,how:end};
+   if(!A.deck.length&&!B.deck.length&&!A.hand.length&&!B.hand.length){
+    const sa=A.hp+lineSum(A),sb=B.hp+lineSum(B);
+    return{winner:sa>sb?"A":sb>sa?"B":"draw",turns:turn,how:"settle"};
+   }
+  }
+ }
+ const sa=A.hp+lineSum(A),sb=B.hp+lineSum(B);
+ return{winner:sa>sb?"A":sb>sa?"B":"draw",turns:turn,how:"cap"};
 }
-function startTurn(side, skipDraw){
-  side.maxEnergy = 3 + Math.min(3, S.turn - 1); // 3, 4, 5, then 6
-  side.energy = side.maxEnergy; side.lastElem = null;
-  if(!skipDraw) draw(side);
+if(typeof module!=="undefined"&&module.exports){module.exports={simulate,comboWin,insertOk,rewindPreview};}
+if(typeof document!=="undefined"){
+let me,foe,turn,actions,busy,over,diff="hard";
+let selHand=-1,rewindMode=false,previewSel=null,prophecyWait=false,usedRewind=false;
+const $=id=>document.getElementById(id);
+function log(t,big){const d=document.createElement("div");if(big)d.className="big";d.textContent=t;$("log").prepend(d);}
+function floater(panelId,text,color){
+ const panel=$(panelId);if(!panel)return;
+ const f=document.createElement("div");f.className="floater";f.textContent=text;f.style.color=color;
+ f.style.left=(38+rnd()*30)+"%";f.style.top="46px";panel.appendChild(f);
+ setTimeout(()=>f.remove(),1100);
 }
-function endMyTurn(){
-  if(!S || S.over || S.phase!=="me" || S.busy) return;
-  S.phase="foe"; S.busy=true; render();
-  log("— Keeper's turn —", true);
-  setTimeout(foeTurn, 650);
+function cardHTML(c,cls,onclick,tag){
+ return `<div class="card ${c.type} r${c.v} ${cls||""}" ${onclick?`onclick="${onclick}"`:""}>
+ ${tag?`<div class="comboTag">${tag}</div>`:""}<div class="v">${c.v}</div><div class="totem">${c.icon}</div>
+ <div class="n">${c.locked?"🔒":""}${c.name}</div><div class="e">${TYPES[c.type].desc(c.v)}</div>
+ <div class="rare">◆ ${RARE[c.v]} ◆</div></div>`;
 }
-function foeTurn(){
-  if(S.over) return;
-  startTurn(S.foe, S.turn===1); render();
-  const step = () => {
-    if(S.over){ S.busy=false; render(); return; }
-    const idx = chooseFoeCard();
-    if(idx<0){
-      S.turn++; S.phase="me"; S.busy=false;
-      startTurn(S.me);
-      log("— Turn "+S.turn+": your move —", true);
-      render(); return;
-    }
-    playCard(S.foe, S.me, idx);
-    setTimeout(step, 780);
-  };
-  setTimeout(step, 420);
+function statsHTML(p,label){
+ return `<span>${label}</span><span>🃏 Deck ${p.deck.length} · Hand ${p.hand.length}</span>
+ <span style="color:#a3e635">⏪ Rewind ×${p.rewinds}</span><span style="color:#ff9ff3">🪙 Time Debt ×${p.debt}</span>
+ <span>⏳ Timeline total ${lineSum(p)}</span>${threats(p.line)?'<span style="color:#ff9ff3">⚠️ Make-9 threat</span>':""}`;
 }
-function cardScore(side, foe, c){
-  const f=c.fx; let s=0;
-  const bonus = side.lastElem===c.elem ? 2 : 0;
-  if(f.dmg){ s += (f.dmg+bonus)*2.1; if(f.dmg+bonus-foe.shield>=foe.life) s+=100; }
-  if(f.heal) s += Math.min(f.heal+bonus, side.maxLife-side.life)*1.7;
-  if(f.shield) s += (f.shield+bonus)*1.15;
-  if(f.draw) s += f.draw*3.2;
-  if(f.energy) s += f.energy*2.6;
-  if(f.curse) s += 3;
-  return s - c.cost*1.4;
+function barsHTML(p){
+ return `<div class="barwrap">❤️ HP ${Math.max(0,p.hp)}/${MAXHP}<div class="bar hpbar"><i style="width:${Math.max(0,p.hp)/MAXHP*100}%"></i></div></div>
+ <div class="barwrap">🛡️ Shield ${p.shield}/${MAXSHIELD}<div class="bar shbar"><i style="width:${p.shield/MAXSHIELD*100}%"></i></div></div>`;
 }
-function chooseFoeCard(){
-  const foe=S.foe, affordable = foe.hand.map((c,i)=>[c,i]).filter(([c])=>c.cost<=foe.energy);
-  if(!affordable.length) return -1;
-  if(difficulty==="easy" && rng()<0.45) return affordable[Math.floor(rng()*affordable.length)][1];
-  affordable.sort((a,b)=>cardScore(foe,S.me,b[0])-cardScore(foe,S.me,a[0]));
-  const [best,idx]=affordable[0];
-  if(cardScore(foe,S.me,best) < -1 && foe.energy<foe.maxEnergy) return -1;
-  return idx;
+function axisHTML(p,own){
+ if(!p.line.length&&!(own&&selHand>=0))return '<div class="emptyAxis">— Timeline is empty; any value can be inserted —</div><div class="nowPtr"><div class="tri">▼</div><div>Now</div><div class="stem"></div></div>';
+ let h="";
+ const selCard=own&&selHand>=0?me.hand[selHand]:null;
+ for(let pos=0;pos<=p.line.length;pos++){
+  if(own&&selCard){
+   const ok=insertOk(p.line,selCard,pos);
+   h+=`<div class="slot ${ok?"ok":"no"}" ${ok?`onclick="insertAt(${pos})"`:""} title="Insert here">+</div>`;
+  }
+  if(pos<p.line.length){
+   const c=p.line[pos];
+   const isThreat=pos>=p.line.length-2&&threats(p.line)>0;
+   const isPrev=previewSel&&previewSel.own===own&&previewSel.idx===pos;
+   const willClear=previewSel&&previewSel.own===own&&pos>previewSel.idx&&!c.locked;
+   const inPrev=previewSel&&previewSel.own===own;
+   const zone=inPrev?(pos<=previewSel.idx?"keepZone":"eraseZone"):"";
+   const zoneTag=inPrev&&pos===previewSel.idx?'<div class="zoneTag keep">⏪ Return to this moment (kept)</div>':
+    inPrev&&pos===previewSel.idx+1?'<div class="zoneTag erase">✕ Future erased</div>':"";
+   h+=`<div class="node ${isThreat?"threat":""} ${c.locked?"locked":""} ${zone}">${zoneTag}
+    <div class="dot"></div><div class="tick">T+${pos+1}</div><div class="stem"></div>
+    ${cardHTML(c,(rewindMode?"target":"")+(isPrev?" previewNode":"")+(willClear?" shatter":""),
+      rewindMode?`pickRewind(${own},${pos})`:"")}
+   </div>`;
+  }
+ }
+ h+='<div class="nowPtr"><div class="tri">▼</div><div>Now</div><div class="stem"></div></div>';
+ return h;
 }
-function endGame(won){
-  if(S.over) return; S.over=true; S.busy=false;
-  $("endIcon").textContent = won ? "🏆🏮" : "🌑";
-  $("endTitle").textContent = won ? "Victory!" : "Defeat";
-  $("endSub").textContent = won ? "The Keeper's lantern fades into dawn" : "Your lantern gutters and goes out";
-  $("endStats").innerHTML = "Finished on turn <b>"+S.turn+"</b> · Your life <b>"+S.me.life+"/"+S.me.maxLife+
-    "</b> · Keeper's life <b>"+S.foe.life+"/"+S.foe.maxLife+"</b> · Cards you played <b>"+S.me.played+"</b>"+
-    " · Difficulty <b>"+difficulty+"</b>";
-  setTimeout(()=>{ $("endScr").hidden=false; render(); }, 650);
-  tone(won?"win":"lose");
+function comboTriple(line){for(let i=0;i+2<line.length;i++){const x=line[i],y=line[i+1],z=line[i+2];
+ if(x.v!==y.v&&y.v!==z.v&&x.v!==z.v&&x.v+y.v+z.v===9)return[x,y,z];}return null;}
+function sumHintHTML(p,own){
+ const line=p.line,who=own?"You have":"AI has";
+ if(!line.length)return `🎯 <b>Make-9 goal: 2+3+4=9 or 1+3+5=9</b><br>${who} not played yet: start with a small number (1 or 2) on the left, then extend right with larger numbers.`;
+ const tri=comboTriple(line);
+ if(tri&&comboWin(line))return `✅ <b>Made 9: ${tri[0].v}+${tri[1].v}+${tri[2].v}=9! Keep it through one turn to win</b><br>${own?"Watch out — the AI may Rewind and erase your future":"⚠️ Use Rewind to erase the cards to its right and break this combo!"}`;
+ if(tri)return `⚠️ The values make ${tri[0].v}+${tri[1].v}+${tri[2].v}=9, but they were played in the wrong order, so it does not win. Play small first, then larger, in order.`;
+ let recent="";
+ if(line.length>=3){const t=line.slice(-3);recent=`Last three: ${t[0].v}+${t[1].v}+${t[2].v}=<b>${t[0].v+t[1].v+t[2].v}</b> (needs 9, with all three numbers different)<br>`;}
+ // best adjacent pair that can complete to 9
+ let best=null;
+ for(let i=0;i+1<line.length;i++){const a=line[i].v,b=line[i+1].v,need=9-a-b;
+  if(a!==b&&need>=1&&need<=5&&need!==a&&need!==b){best={a,b,need};break;}}
+ if(best){
+  const inHand=own&&me.hand.some(c=>c.v===best.need&&anyInsert(line,c));
+  return `${recent}🎯 <b>${best.a}+${best.b}=${best.a+best.b}</b> — <span class="need">still needs a ${best.need} to make 9</span>${inHand?" — <b>you are holding a "+best.need+"; it is the card with the gold tag!</b>":""}`;
+ }
+ if(line.length===1){const v=line[0].v;
+  const combos=[[1,3,5],[2,3,4]].filter(c=>c.includes(v)).map(c=>c.join("+")+"=9").join(" or ");
+  return `🎯 Placed <b>${v}</b> — you still need two more different numbers to make 9${combos?": aim for "+combos:""}. Extend to the right with a number equal to or greater than ${v}.`;}
+ const t=line.slice(-2);
+ return `${recent}🎯 Last two: ${t[0].v}+${t[1].v}=<b>${t[0].v+t[1].v}</b> — these two cannot make 9 (you need different numbers, plus one more, totaling 9). Extend right with a new number to change the combo, or Rewind and rewrite it.`;
 }
-function barHTML(side, foe){
-  const pips = Array.from({length:side.maxEnergy},(_,i)=>'<span class="'+(i<side.energy?'':'off')+'">◆</span>').join("");
-  return '<div class="who"><div class="avatar'+(foe?' foe':'')+'">'+(foe?'🦉':'🧑‍🏭')+'</div><div><h2>'+side.name+'</h2><small>'+
-    (foe?'Guardian of the dusk gate':'Lamplighter of the east road')+'</small></div></div>'+
-    '<div class="life"><span class="heart">♥</span> '+side.life+'/'+side.maxLife+
-    (side.shield?' <span class="shield">⛨'+side.shield+'</span>':'')+'</div>'+
-    '<div class="lifebar"><div class="lifefill'+(foe?' foe':'')+'" style="width:'+(100*side.life/side.maxLife)+'%"></div></div>'+
-    '<div class="pips" title="Energy">'+pips+'<div style="font-size:11px;letter-spacing:.14em;color:var(--muted)">ENERGY '+side.energy+'/'+side.maxEnergy+'</div></div>'+
-    '<div class="stat"><b>'+side.deck.length+'</b><span>Deck</span></div>'+
-    '<div class="stat"><b>'+side.hand.length+'</b><span>Hand</span></div>'+
-    '<div class="stat"><b>'+side.discard+'</b><span>Played</span></div>';
+function canCombo(card){
+ for(let pos=0;pos<=me.line.length;pos++){
+  if(!insertOk(me.line,card,pos))continue;
+  const sim=me.line.map(c=>({v:c.v,seq:c.seq||0}));
+  sim.splice(pos,0,{v:effV(me.line,card,pos),seq:9999});
+  if(comboWin(sim))return true;
+  if(card.type==="shift"){for(const i of[pos-1,pos+1])for(const d of[-1,1]){
+   if(i<0||i>=sim.length)continue;const old=sim[i].v,nv=old+d;
+   if(nv<1||nv>5)continue;sim[i].v=nv;if(comboWin(sim))return true;sim[i].v=old;}}
+ }
+ return false;
 }
 function render(){
-  if(!S) return;
-  $("foeBar").innerHTML = barHTML(S.foe,true);
-  $("meBar").innerHTML = barHTML(S.me,false);
-  $("foeHand").innerHTML = S.foe.hand.map(()=>'<div class="back">🏮</div>').join("") ||
-    '<div style="color:var(--muted)">Keeper has no cards</div>';
-  const banner = S.over ? (S.foe.life<=0 ? "🏆 Victory — dawn breaks over the gate" : "🌑 Defeat — the dusk wins this time")
-    : S.phase==="me" ? "Turn "+S.turn+" — your move<small>Click a card or press 1–"+S.me.hand.length+" · same element twice = Resonance +2</small>"
-    : "Turn "+S.turn+" — the Keeper stirs…<small>Watch the cards it plays</small>";
-  $("banner").innerHTML = banner;
-  const slot = (c,label)=> '<div class="slot">'+(c
-    ? '<div class="card mini '+c.elem+'">'+cardHTML(c)+'</div>'
-    : '<div class="empty">✦</div>')+'<span>'+label+'</span></div>';
-  $("played").innerHTML = slot(S.lastFoe,"Keeper played") + slot(S.lastMe,"You played");
-  $("hand").innerHTML = S.me.hand.map((c,i)=>{
-    const ok = S.phase==="me" && !S.over && !S.busy && c.cost<=S.me.energy;
-    return '<button class="card '+c.elem+(i===S.sel?' sel':'')+'" data-i="'+i+'" '+(ok?'':'disabled')+
-      ' title="Play '+c.name+'">'+cardHTML(c,i+1)+'</button>';
-  }).join("");
-  document.querySelectorAll("#hand .card").forEach(el=>{
-    el.addEventListener("click",()=>tryPlay(Number(el.dataset.i), el));
-    el.addEventListener("mouseenter",()=>{ S.sel=Number(el.dataset.i); });
-  });
-  $("log").innerHTML = S.log.map(e=>'<div class="'+(e.dim?'dim':'')+'">'+e.msg+'</div>').join("");
-  $("endBtn").disabled = S.phase!=="me" || S.over || S.busy;
+ $("aiStats").innerHTML=statsHTML(foe,"AI · "+({easy:"Easy",normal:"Normal",hard:"Hard"}[diff]));
+ $("myStats").innerHTML=statsHTML(me,"You");
+ $("aiBars").innerHTML=barsHTML(foe);$("myBars").innerHTML=barsHTML(me);
+ $("aiLine").innerHTML=axisHTML(foe,false);
+ $("myLine").innerHTML=axisHTML(me,true);
+ $("aiSum").innerHTML=sumHintHTML(foe,false);
+ $("aiSum").classList.toggle("win",comboWin(foe.line));
+ $("mySum").innerHTML=sumHintHTML(me,true);
+ $("mySum").classList.toggle("win",comboWin(me.line));
+ $("hand").innerHTML=me.hand.map((c,i)=>{
+  const ok=anyInsert(me.line,c)&&!busy&&!over;
+  const cc=ok&&canCombo(c);
+  return cardHTML(c,(selHand===i?"selected":ok?"playable":"unplayable")+(cc?" canCombo":""),ok?`selectHand(${i})`:"",cc?"⭐ Makes 9":"");
+ }).join("")||'<span style="color:#8a7bb5">No cards in hand</span>';
+ const guide=$("guide");
+ if(over||turn>2){guide.classList.add("hidden");}
+ else{guide.classList.remove("hidden");
+  guide.innerHTML=me.line.length===0?"🧭 <b>New player 1:</b> Click a <b>small-number</b> card (1 or 2), then click the + on the timeline to place it — the left is the past.":
+   me.line.length===1?"🧭 <b>New player 2:</b> Extend to the <b>right</b> with a larger number (for example, follow a 2 with a 3) — the right is the present / future.":
+   comboWin(me.line)?"🧭 <b>You made 9!</b> Keep it through the AI's turn to win — watch out for a Rewind erasing your future.":
+   "🧭 <b>New player 3:</b> Build three in a row — <b>2+3+4=9</b> or <b>1+3+5=9</b>. The total hint below the timeline tells you what you still need.";}
+ const rt=$("rewindTip");
+ const canRew=!usedRewind&&!busy&&!over&&actions>0&&me.rewinds>0&&(me.line.length>=2||foe.line.length>=2);
+ rt.classList.toggle("hidden",!canRew);
+ if(canRew)rt.innerHTML="👈 <b>Your first Rewind:</b> click here, then click any older card — you return to that moment, and the future to its right is erased.";
+ $("turnInfo").textContent=over?"Duel over":busy?"🤖 AI is acting…":`Turn ${turn} · ${actions} action(s) left · ⏪ Rewind ×${me.rewinds}`;
+ $("hint").innerHTML=rewindMode?"⏪ <b>Rewind mode</b>: click a node on either timeline, check the preview, then confirm. Click Rewind again to cancel.":
+  selHand>=0?"Card selected — click a green + slot on the timeline to insert it (left ≤ card ≤ right). Click the card again to cancel.":
+  "Click a card to select it, then a + slot to insert it. Three consecutive different values totaling 9 wins. Rewind is your core weapon — do not hoard it.";
+ $("btnRewind").disabled=busy||over||me.rewinds<=0||actions<=0||prophecyWait;
+ $("btnRewind").textContent="⏪ Rewind ×"+me.rewinds;
+ $("btnDiscard").disabled=busy||over||actions<=0||!me.hand.length||prophecyWait;
+ $("btnReset").disabled=busy||over||actions<=0||!me.line.length||prophecyWait;
+ $("btnEnd").disabled=busy||over||prophecyWait;
+ renderPreview();
 }
-function tryPlay(i, el){
-  if(!S || S.phase!=="me" || S.over || S.busy) return;
-  const c=S.me.hand[i];
-  if(!c) return;
-  if(c.cost>S.me.energy){ if(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); } return; }
-  playCard(S.me, S.foe, i);
-  S.sel = Math.max(0, Math.min(S.sel, S.me.hand.length-1));
-  render();
+function renderPreview(){
+ const box=$("preview");
+ if(!previewSel){box.classList.add("hidden");box.innerHTML="";return;}
+ const owner=previewSel.own?me:foe;
+ const pv=rewindPreview(me,owner,previewSel.own,previewSel.idx);
+ box.classList.remove("hidden");
+ box.innerHTML=`⏪ <b>Rewind preview</b>: turn time back to ${previewSel.own?"your":"the AI's"} value ${pv.node.v} "${pv.node.name}"<br>👀 On the timeline: <b style="color:#7bd3ff">blue on the left = past, kept</b>; <b style="color:#ff7b7b">red on the right = future, erased</b><br>
+ Will shatter and be erased: ${pv.cleared.length?pv.cleared.map(c=>"value "+c.v+" \""+c.name+"\"").join(", "):"none"}
+ ${pv.kept.length?"<br>🔒 Time Lock stays: "+pv.kept.map(c=>"value "+c.v+" \""+c.name+"\"").join(", "):""}
+ <br>Gain: regain the "${pv.node.name}" effect${pv.chain.length?" + chain re-trigger "+pv.chain.map(c=>"value "+c.v+" \""+c.name+"\"").join(", "):" (no chain — erasing cards lengthens the chain)"}
+ ${pv.debt?"<br>🪙 Cost: you will owe the AI "+pv.debt+" Time Debt (it chooses how to collect at the end of its turn)":""}
+ ${pv.breaksThreat?"<br>⚠️ This will break the AI's make-9 threat":""}
+ <div class="btns"><button class="gold" onclick="confirmRewind()">⏪ Confirm Rewind</button>
+ <button class="ghost" onclick="cancelPreview()">Cancel</button></div>`;
 }
-function floatText(txt, who){
-  const d=document.createElement("div"); d.className="float"; d.textContent=txt;
-  d.style.left = who==="me" ? "46%" : "46%"; d.style.top = who==="me" ? "72%" : "16%";
-  document.body.appendChild(d); setTimeout(()=>d.remove(),1150);
+function endGame(win,reason){
+ over=true;render();
+ $("endTitle").textContent=win?"🏆 You win!":"💀 You lose";
+ $("endText").innerHTML=reason+`<br>${turn} turn(s) · Your timeline total ${lineSum(me)} · AI timeline total ${lineSum(foe)}`;
+ $("endScreen").classList.remove("hidden");
 }
-function tone(kind){
-  if(!soundOn) return;
-  try{
-    audio = audio || new (window.AudioContext||window.webkitAudioContext)();
-    const notes={ember:392,tide:330,leaf:440,stone:262,win:660,lose:196};
-    const o=audio.createOscillator(), g=audio.createGain();
-    o.type="sine"; o.frequency.value=notes[kind]||440;
-    g.gain.setValueAtTime(.12,audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.35);
-    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.36);
-  }catch(e){/* sound is optional */}
+function judge(){
+ const e=checkEnd(me,foe);
+ if(e==="me-hp"){endGame(true,"The AI's HP reached 0.");return true;}
+ if(e==="foe-hp"){endGame(false,"Your HP reached 0.");return true;}
+ if(!me.deck.length&&!foe.deck.length&&!me.hand.length&&!foe.hand.length){
+  const sa=me.hp+lineSum(me),sb=foe.hp+lineSum(foe);
+  endGame(sa>=sb,`Decks exhausted — final score: You ${sa} vs AI ${sb}${sa===sb?"; a tie counts as your win":""}`);return true;
+ }
+ return false;
+}
+function afterAction(){
+ actions--;selHand=-1;rewindMode=false;previewSel=null;render();
+ if(judge())return;
+ if(actions<=0)endTurn();
+}
+window.selectHand=function(i){
+ if(busy||over||actions<=0||prophecyWait)return;
+ selHand=selHand===i?-1:i;rewindMode=false;previewSel=null;render();
+};
+window.insertAt=function(pos){
+ if(selHand<0||busy||over||actions<=0)return;
+ const r=playCard(me,foe,selHand,pos,log,"You",false);
+ if(r==="prophecy"){selHand=-1;render();if(!judge())showProphecy();return;}
+ if(r)afterAction();else render();
+};
+window.pickRewind=function(own,idx){
+ if(busy||over||actions<=0)return;
+ previewSel={own,idx};render();
+};
+window.cancelPreview=function(){previewSel=null;render();};
+window.confirmRewind=function(){
+ if(!previewSel||busy||over||actions<=0)return;
+ const{own,idx}=previewSel;
+ document.body.classList.add("rewinding");
+ floater(own?"myPanel":"aiPanel","⏪ Time rewound!","#ffd166");
+ render();
+ setTimeout(()=>{
+  document.body.classList.remove("rewinding");
+  const ok=own?rewind(me,foe,me,true,idx,log,"You"):rewind(me,foe,foe,false,idx,log,"You");if(ok)usedRewind=true;
+  previewSel=null;
+  if(ok)afterAction();else render();
+ },720);
+};
+function showProphecy(){
+ prophecyWait=true;
+ const top=me.deck.slice(-3);
+ if(!top.length){prophecyWait=false;afterAction();return;}
+ $("choiceTitle").textContent="🔮 Prophecy";
+ $("choiceText").textContent="Look at the top "+top.length+" card(s) of your deck and pick 1 to add to your hand (the rest stay in the deck)";
+ $("choiceRow").innerHTML=top.map((c,i)=>cardHTML(c,"playable",`pickProphecy(${i})`)).join("");
+ $("choiceScreen").classList.remove("hidden");
+ render();
+}
+window.pickProphecy=function(i){
+ const top=me.deck.slice(-3);const picked=top[i];
+ me.deck.splice(me.deck.length-top.length+i,1);
+ me.hand.push(picked);
+ log("You 🔮 Prophecy picked value "+picked.v+" \""+picked.name+"\"");
+ $("choiceScreen").classList.add("hidden");prophecyWait=false;
+ afterAction();
+};
+function showDebtChoice(done){
+ if(me.debt<=0){done();return;}
+ prophecyWait=true;
+ $("choiceTitle").textContent="🪙 Time Debt — Collect (holding "+me.debt+")";
+ $("choiceText").textContent="The AI rewrote your history. Choose how to collect:";
+ $("choiceRow").innerHTML=
+  `<button onclick="pickDebt('discard')">Collect<br>AI randomly discards 1</button>
+   <button onclick="pickDebt('steal')">Reclaim<br>Take 1 from the discard pile</button>
+   <button onclick="pickDebt('hurt')">Time Damage<br>AI takes 3 damage</button>
+   <button onclick="pickDebt('draw')">Borrow Time<br>You draw 2 cards</button>`;
+ window._debtDone=done;
+ $("choiceScreen").classList.remove("hidden");render();
+}
+window.pickDebt=function(choice){
+ settleDebtChoice(me,foe,choice,log,"You");
+ $("choiceScreen").classList.add("hidden");prophecyWait=false;render();
+ if(judge())return;
+ if(me.debt>0)showDebtChoice(window._debtDone);
+ else if(window._debtDone)window._debtDone();
+};
+function endTurn(){
+ if(over)return;
+ showDebtChoice(()=>{
+  render();if(judge())return;
+  busy=true;render();setTimeout(aiTurn,600);
+ });
+}
+function aiTurn(){
+ if(turn>=12){const sa=me.hp+lineSum(me),sb=foe.hp+lineSum(foe);
+  endGame(sa>=sb,`12 turns reached — time settlement: You ${sa} vs AI ${sb}${sa===sb?"; a tie counts as your win":""}`);return;}
+ if(comboWin(foe.line)){endGame(false,"The AI's make-9 combo survived your turn, and history froze.");return;}
+ turn++;drawCards(foe,2,log,"AI");render();
+ let n=0;
+ const step=()=>{
+  if(judge()){busy=false;render();return;}
+  if(n>=2||(!foe.hand.length&&!foe.deck.length)){
+   while(foe.debt>0)settleDebtChoice(foe,me,aiDebtChoice(foe,me),log,"AI");
+   busy=false;actions=2;selHand=-1;
+   if(comboWin(me.line)){endGame(true,"Your make-9 combo survived the AI's turn, and history froze in your favor!");return;}
+   drawCards(me,2,log,"You");render();judge();return;
+  }
+  const act=aiChoose(foe,me,diff);
+  if(act.kind==="rewind"){
+   document.body.classList.add("rewinding");
+   floater(act.own?"aiPanel":"myPanel","⏪ AI Rewind!","#ff9ff3");
+   log("⏪ The AI used Rewind!",true);render();
+   setTimeout(()=>{
+    document.body.classList.remove("rewinding");
+    doAction(foe,me,act,log,"AI");n++;render();
+    if(judge()){busy=false;render();return;}
+    setTimeout(step,700);
+   },720);
+   return;
+  }
+  doAction(foe,me,act,log,"AI");n++;render();
+  if(judge()){busy=false;render();return;}
+  setTimeout(step,750);
+ };
+ setTimeout(step,480);
 }
 function start(){
-  $("titleScr").hidden=true; $("endScr").hidden=true;
-  newGame();
+ me=newPlayer();foe=newPlayer();turn=1;actions=1;busy=false;over=false;
+ selHand=-1;rewindMode=false;previewSel=null;prophecyWait=false;usedRewind=false;
+ FX=(p,text,color)=>floater(p===me?"myPanel":"aiPanel",text,color);
+ $("log").innerHTML="";
+ drawCards(me,5);drawCards(foe,5);
+ log("Duel started (AI difficulty: "+({easy:"Easy",normal:"Normal",hard:"Hard"}[diff])+"): build three cards in order totaling 9 and keep them for a turn, or use Rewind to rewrite history",true);
+ $("titleScreen").classList.add("hidden");
+ $("endScreen").classList.add("hidden");
+ $("choiceScreen").classList.add("hidden");
+ render();
 }
-$("diffRow").addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b) return;
-  difficulty=b.dataset.d;
-  document.querySelectorAll("#diffRow button").forEach(x=>x.classList.toggle("on",x===b));
+document.querySelectorAll("[data-diff]").forEach(b=>b.onclick=()=>{
+ diff=b.dataset.diff;
+ document.querySelectorAll("[data-diff]").forEach(x=>x.classList.toggle("sel",x===b));
 });
-$("startBtn").addEventListener("click",start);
-$("againBtn").addEventListener("click",start);
-$("endBtn").addEventListener("click",endMyTurn);
-$("restartBtn").addEventListener("click",()=>{ if(S) start(); });
-$("soundBtn").addEventListener("click",toggleSound);
-function toggleSound(){ soundOn=!soundOn; $("soundBtn").textContent="Sound: "+(soundOn?"on":"off")+" (M)"; }
+$("btnStart").onclick=start;
+$("btnAgain").onclick=start;
+$("btnRestart").onclick=start;
+$("btnEnd").onclick=()=>{if(!busy&&!over&&!prophecyWait)endTurn();};
+$("btnRewind").onclick=()=>{rewindMode=!rewindMode;previewSel=null;selHand=-1;render();};
+$("btnDiscard").onclick=()=>{if(!busy&&actions>0&&doAction(me,foe,{kind:"discard"},log,"You"))afterAction();};
+$("btnReset").onclick=()=>{if(!busy&&actions>0&&doAction(me,foe,{kind:"reset"},log,"You"))afterAction();};
 document.addEventListener("keydown",e=>{
-  if(!$("titleScr").hidden){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); start(); } return; }
-  if(!$("endScr").hidden){ if(e.key==="r"||e.key==="R"||e.key==="Enter") start(); return; }
-  if(!S) return;
-  if(e.key>="1"&&e.key<="7") tryPlay(Number(e.key)-1, document.querySelectorAll("#hand .card")[Number(e.key)-1]);
-  else if(e.key==="ArrowRight"){ S.sel=Math.min(S.me.hand.length-1,S.sel+1); render(); }
-  else if(e.key==="ArrowLeft"){ S.sel=Math.max(0,S.sel-1); render(); }
-  else if(e.key==="Enter") tryPlay(S.sel, document.querySelectorAll("#hand .card")[S.sel]);
-  else if(e.key===" "){ e.preventDefault(); endMyTurn(); }
-  else if(e.key==="m"||e.key==="M") toggleSound();
-  else if(e.key==="r"||e.key==="R") start();
+ if(over||busy||prophecyWait)return;
+ if(e.key>="1"&&e.key<="7")selectHand(parseInt(e.key)-1);
+ else if(e.key==="Enter"&&selHand>=0){const c=me.hand[selHand];
+  for(let p=me.line.length;p>=0;p--)if(insertOk(me.line,c,p)){insertAt(p);break;}}
+ else if(e.key===" "){e.preventDefault();endTurn();}
+ else if(e.key==="r"||e.key==="R"){rewindMode=!rewindMode;previewSel=null;render();}
+ else if(e.key==="Escape"){rewindMode=false;previewSel=null;selHand=-1;render();}
 });
-/* Screenshot scenes (?scene=table|win|loss) drive the real game logic into
-   a representative mid-game / end state, so screenshots are true renders. */
-function scene(name){
-  start();
-  if(name==="table"){
-    S.turn=4; S.me.maxEnergy=6; S.me.energy=4; S.foe.maxEnergy=6; S.foe.energy=2;
-    S.me.life=23; S.me.shield=6; S.foe.life=19; S.foe.shield=4;
-    S.lastMe = {name:"Flare Lance",elem:"ember",cost:3,glyph:"♨",fx:{dmg:9}};
-    S.lastFoe = {name:"Bramble Wall",elem:"leaf",cost:2,glyph:"🌿",fx:{shield:9}};
-    S.log=[
-      {msg:"Keeper plays <b>Bramble Wall</b> (+9 shield)"},
-      {msg:"— Turn 4: your move —",dim:true},
-      {msg:"You play <b>Cinder Jab</b> (4 damage)"},
-      {msg:"You play <b>Flare Lance</b> — Resonance +2! (10 damage)"},
-      {msg:"Keeper shield soaks 6. Keeper at 19♥.",dim:true},
-    ];
-    render();
-  } else if(name==="win" || name==="loss"){
-    S.turn=9; S.me.played=14; S.foe.played=13;
-    if(name==="win"){ S.me.life=11; S.me.shield=3; S.lastMe={name:"Meteor Shard",elem:"stone",cost:4,glyph:"☄",fx:{dmg:12}};
-      hurt(S.foe, 99, null); }
-    else { S.foe.life=7; S.foe.shield=2; S.lastFoe={name:"Flare Lance",elem:"ember",cost:3,glyph:"♨",fx:{dmg:9}};
-      hurt(S.me, 99, null); }
-    $("endScr").hidden=false; render();
-  }
 }
-const sceneName = params.get("scene");
-if(sceneName) scene(sceneName);
-else { /* title screen first; pre-render a table behind it for depth */
-  newGame();
-}
-window.AetherLanterns = {get state(){return S;}, start, playCard, newGame, draw, startTurn, chooseFoeCard, cardScore};
 </script>
 </body>
 </html>
