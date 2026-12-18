@@ -168,7 +168,7 @@ button:active{transform:translateY(2px);box-shadow:1px 1px 0 rgba(0,0,0,.85)}
 <h2 style="margin-top:8px">Your Hand (click a card, then click a + slot on the timeline to insert it)</h2><div class="hand" id="hand"></div></div>
 <div class="panel"><h2>📜 Duel Log</h2><div id="log"></div></div>
 <div class="panel rules">
-<b>Core — Rewind:</b> Click the highlighted "⏪ Rewind" button and pick a node on either timeline. Check the preview first (which cards will be erased, chain gains, and Time Debt), then confirm to turn time back: cards to the right of the node shatter into the discard pile, you regain that node's effect, and up to 2 nodes before it <b>chain-trigger</b> again (erase more cards for a longer chain). Rewind charges: +1 when your timeline reaches 3 and again at 5 cards, +1 from an "Echo" card (max 3).
+<b>Core — Rewind:</b> Click the highlighted "⏪ Rewind" button and pick a node on either timeline. Check the preview first (which cards will be erased, chain gains, and Time Debt), then confirm to turn time back: cards to the right of the node shatter into the discard pile, you regain that node's effect, and up to 2 nodes before it <b>chain-trigger</b> again (erase more cards for a longer chain). You start with 2 Rewind charges; an "Echo" card restores +1 (max 3). At most one Rewind per turn, and Rewinding uses up the rest of your turn.
 <b>Time Debt stacks:</b> Erase cards from your opponent's timeline and they gain that many Debt tokens (up to 3 per Rewind); at the end of the Debt holder's turn they choose how to collect: force a discard / reclaim a discard / deal 3 Time Damage / draw 2 cards.
 <b>Playing cards:</b> Click a card in hand, then click a + slot on your timeline to insert it (left ≤ card ≤ right) — not just at the end. Special cards: <b>Time Shift</b> changes an adjacent card's value by ±1, <b>Time Lock</b> keeps a node from being erased by Rewind, <b>Twin</b> copies the value on its left, <b>Prophecy</b> lets you look at the top 3 cards of your deck and pick 1, and <b>Echo</b> restores a Rewind charge.
 <b>Winning:</b> Three consecutive cards with different values totaling 9 (1-3-5 / 2-3-4), kept through your opponent's turn, wins; or reduce your opponent's HP to 0; if both decks and hands run out, HP + timeline total decides. Draw 2 and take 2 actions each turn (1 action on the first turn), 12 turns max, about 5–9 minutes per game.
@@ -228,7 +228,7 @@ function makeDeck(){
  d.push(mkCard(2,"shift"),mkCard(4,"shift"),mkCard(3,"lock"),mkCard(3,"twin"),mkCard(2,"prophecy"),mkCard(1,"echo"));
  return shuffle(d);
 }
-function newPlayer(){return{hp:MAXHP,shield:0,deck:makeDeck(),hand:[],line:[],discard:[],rewinds:2,debt:0,miles:{},seq:0}}
+function newPlayer(){return{hp:MAXHP,shield:0,deck:makeDeck(),hand:[],line:[],discard:[],rewinds:2,debt:0,miles:{},seq:0,rewound:false}}
 function drawCards(p,n,log,name){
  let got=0;for(let i=0;i<n&&p.deck.length;i++){p.hand.push(p.deck.pop());got++}
  if(got&&log)log(name+" drew "+got+" card(s)");return got;
@@ -268,7 +268,7 @@ function applyEffect(me,foe,card,log,name,scale){
  else if(card.type==="heal"){const g=Math.max(1,Math.round(card.v*scale));me.hp=Math.min(MAXHP,me.hp+g);log(name+' "'+card.name+" · "+card.v+'"'+tag+" restored "+g+" HP");if(FX)FX(me,"+"+g,"#a3e635");}
  else if(card.type==="draw"){drawCards(me,card.v>=4?2:1,log,name);log(name+' "'+card.name+" · "+card.v+'" glimpsed the future');}
  else if(card.type==="lock"){me.shield=Math.min(MAXSHIELD,me.shield+2);log(name+' "Time Lock · '+card.v+'" pinned this moment, shield +2');if(FX)FX(me,"🔒","#7bd3ff");}
- else if(card.type==="echo"){if(me.rewinds<MAXREW)me.rewinds++;drawCards(me,1,log,name);log(name+' "Echo" ⏪ restored a Rewind charge (now '+me.rewinds+")");if(FX)FX(me,"⏪+1","#ffd166");}
+ else if(card.type==="echo"){if(!card.echoUsed&&me.rewinds<MAXREW)me.rewinds++;card.echoUsed=true;drawCards(me,1,log,name);log(name+' "Echo" ⏪ restored a Rewind charge (now '+me.rewinds+")");if(FX)FX(me,"⏪+1","#ffd166");}
  else if(card.type==="twin"){log(name+' "Twin" copied value '+card.v);drawCards(me,1,log,name);}
  else if(card.type==="shift"){log(name+' "Time Shift" warped an adjacent moment');}
  else if(card.type==="prophecy"){log(name+' "Prophecy" looked at the top of the deck');}
@@ -283,10 +283,11 @@ function shiftNeighbors(p,pos,log,name){
   p.line[i].v=old;
   if(!best||score>best.score)best={i,nv,score};
  }
- if(best){const c=p.line[best.i];log(name+" 🌀 Time Shift: adjacent \""+c.name+"\" value "+c.v+" → "+best.nv);c.v=best.nv;}
+ const base=(comboWin(p.line)?100:0)+threats(p.line)*10;
+ if(best&&best.score>base){const c=p.line[best.i];log(name+" 🌀 Time Shift: adjacent \""+c.name+"\" value "+c.v+" → "+best.nv);c.v=best.nv;}
 }
 function gainMilestone(p,log,name){
- for(const m of[3,5])if(p.line.length>=m&&!p.miles[m]){p.miles[m]=1;
+ for(const m of[])if(p.line.length>=m&&!p.miles[m]){p.miles[m]=1;
   if(p.rewinds<MAXREW){p.rewinds++;log(name+" ⏳ timeline reached "+m+" nodes, ⏪ Rewind +1 (now "+p.rewinds+")");}}
 }
 function playCard(me,foe,idx,pos,log,name,autoProphecy){
@@ -328,15 +329,18 @@ function rewindPreview(actor,owner,ownerIsActor,idx){
   breaksThreat:threats(owner.line)>0&&!ownerIsActor};
 }
 function rewind(actor,actorFoe,owner,ownerIsActor,idx,log,name){
- if(actor.rewinds<=0||idx<0||idx>=owner.line.length)return false;
+ if(actor.rewinds<=0||actor.rewound||idx<0||idx>=owner.line.length)return false;
  const pv=rewindPreview(actor,owner,ownerIsActor,idx);
- actor.rewinds--;
+ actor.rewinds--;actor.rewound=true;
  owner.line=owner.line.slice(0,idx+1).concat(pv.kept);
  owner.discard.push(...pv.cleared);
  log("⏪⏪ "+name+" rewound to value "+pv.node.v+" \""+pv.node.name+"\"; time turned back, erasing "+pv.cleared.length+" card(s)"+(pv.kept.length?" ("+pv.kept.length+" Time Lock node(s) stayed)":""),true);
  if(pv.debt>0){actorFoe.debt+=pv.debt;log("🪙 Rewriting the opponent's history created "+pv.debt+" Time Debt (opponent now holds "+actorFoe.debt+")");}
- applyEffect(actor,actorFoe,pv.node,log,name,1);
- pv.chain.forEach((c,i)=>{log("🔗 Rewind chain "+(i+1)+": re-triggered value "+c.v+" \""+c.name+"\"",true);applyEffect(actor,actorFoe,c,log,name,.6);});
+ const trig=(c,sc)=>{if(c.type==="prophecy")prophecyAuto(actor,log,name);
+  else if(c.type==="shift"){applyEffect(actor,actorFoe,c,log,name,sc);const ix=owner.line.indexOf(c);if(ix>=0)shiftNeighbors(owner,ix,log,name);}
+  else applyEffect(actor,actorFoe,c,log,name,sc);};
+ trig(pv.node,1);
+ pv.chain.forEach((c,i)=>{log("🔗 Rewind chain "+(i+1)+": re-triggered value "+c.v+" \""+c.name+"\"",true);trig(c,.6);});
  return true;
 }
 function settleDebtChoice(holder,other,choice,log,holderName){
@@ -384,7 +388,7 @@ function evalState(me,foe){
 function legalActions(me,foe){
  const acts=[];
  me.hand.forEach((c,i)=>{for(let p=0;p<=me.line.length;p++)if(insertOk(me.line,c,p))acts.push({kind:"play",idx:i,pos:p});});
- if(me.rewinds>0){
+ if(me.rewinds>0&&!me.rewound){
   me.line.forEach((c,i)=>{if(i<me.line.length-1)acts.push({kind:"rewind",own:true,idx:i});});
   foe.line.forEach((c,i)=>acts.push({kind:"rewind",own:false,idx:i}));
  }
@@ -463,13 +467,13 @@ function simulate(diffA,diffB){
   for(const pair of[[A,B,diffA],[B,A,diffB]]){
    const me=pair[0],foe=pair[1],diff=pair[2];
    if(comboWin(me.line))return{winner:me===A?"A":"B",turns:turn,how:"combo-survived"};
-   if(turn>1||me===B)drawCards(me,2);
-   const maxA=(turn===1&&me===A)?1:2;
+   if(turn>1)drawCards(me,2);
+   me.rewound=false;const maxA=(turn===1&&me===A)?1:2;
    for(let a=0;a<maxA;a++){
     const end=checkEnd(me,foe);
     if(end)return{winner:end.startsWith("me")?(me===A?"A":"B"):(me===A?"B":"A"),turns:turn,how:end};
     if(!me.hand.length&&!me.deck.length)break;
-    doAction(me,foe,chooser(diff)(me,foe),log,me===A?"A":"B");
+    const _act=chooser(diff)(me,foe);doAction(me,foe,_act,log,me===A?"A":"B");if(_act.kind==="rewind")break;
    }
    while(me.debt>0)settleDebtChoice(me,foe,aiDebtChoice(me,foe),log,"");
    const end=checkEnd(me,foe);
@@ -604,7 +608,7 @@ function render(){
  $("hint").innerHTML=rewindMode?"⏪ <b>Rewind mode</b>: click a node on either timeline, check the preview, then confirm. Click Rewind again to cancel.":
   selHand>=0?"Card selected — click a green + slot on the timeline to insert it (left ≤ card ≤ right). Click the card again to cancel.":
   "Click a card to select it, then a + slot to insert it. Three consecutive different values totaling 9 wins. Rewind is your core weapon — do not hoard it.";
- $("btnRewind").disabled=busy||over||me.rewinds<=0||actions<=0||prophecyWait;
+ $("btnRewind").disabled=busy||over||me.rewinds<=0||me.rewound||actions<=0||prophecyWait;
  $("btnRewind").textContent="⏪ Rewind ×"+me.rewinds;
  $("btnDiscard").disabled=busy||over||actions<=0||!me.hand.length||prophecyWait;
  $("btnReset").disabled=busy||over||actions<=0||!me.line.length||prophecyWait;
@@ -672,7 +676,7 @@ window.confirmRewind=function(){
   document.body.classList.remove("rewinding");
   const ok=own?rewind(me,foe,me,true,idx,log,"You"):rewind(me,foe,foe,false,idx,log,"You");if(ok)usedRewind=true;
   previewSel=null;
-  if(ok)afterAction();else render();
+  if(ok){actions=1;afterAction();}else render();
  },720);
 };
 function showProphecy(){
@@ -699,8 +703,8 @@ function showDebtChoice(done){
  $("choiceTitle").textContent="🪙 Time Debt — Collect (holding "+me.debt+")";
  $("choiceText").textContent="The AI rewrote your history. Choose how to collect:";
  $("choiceRow").innerHTML=
-  `<button onclick="pickDebt('discard')">Collect<br>AI randomly discards 1</button>
-   <button onclick="pickDebt('steal')">Reclaim<br>Take 1 from the discard pile</button>
+  `<button ${foe.hand.length?'':'disabled'} onclick="pickDebt('discard')">Collect<br>AI randomly discards 1</button>
+   <button ${foe.discard.length?'':'disabled'} onclick="pickDebt('steal')">Reclaim<br>Take 1 from the discard pile</button>
    <button onclick="pickDebt('hurt')">Time Damage<br>AI takes 3 damage</button>
    <button onclick="pickDebt('draw')">Borrow Time<br>You draw 2 cards</button>`;
  window._debtDone=done;
@@ -724,13 +728,13 @@ function aiTurn(){
  if(turn>=12){const sa=me.hp+lineSum(me),sb=foe.hp+lineSum(foe);
   endGame(sa>=sb,`12 turns reached — time settlement: You ${sa} vs AI ${sb}${sa===sb?"; a tie counts as your win":""}`);return;}
  if(comboWin(foe.line)){endGame(false,"The AI's make-9 combo survived your turn, and history froze.");return;}
- turn++;drawCards(foe,2,log,"AI");render();
+ turn++;foe.rewound=false;if(turn>2)drawCards(foe,2,log,"AI");render();
  let n=0;
  const step=()=>{
   if(judge()){busy=false;render();return;}
   if(n>=2||(!foe.hand.length&&!foe.deck.length)){
    while(foe.debt>0)settleDebtChoice(foe,me,aiDebtChoice(foe,me),log,"AI");
-   busy=false;actions=2;selHand=-1;
+   busy=false;actions=2;me.rewound=false;selHand=-1;
    if(comboWin(me.line)){endGame(true,"Your make-9 combo survived the AI's turn, and history froze in your favor!");return;}
    drawCards(me,2,log,"You");render();judge();return;
   }
@@ -741,7 +745,7 @@ function aiTurn(){
    log("⏪ The AI used Rewind!",true);render();
    setTimeout(()=>{
     document.body.classList.remove("rewinding");
-    doAction(foe,me,act,log,"AI");n++;render();
+    doAction(foe,me,act,log,"AI");n=2;render();
     if(judge()){busy=false;render();return;}
     setTimeout(step,700);
    },720);
