@@ -108,7 +108,74 @@
   .float{position:fixed;z-index:6;font-size:34px;font-weight:bold;color:#ffb35c;text-shadow:0 3px 12px #000;pointer-events:none;animation:rise 1.1s forwards;}
   @keyframes rise{to{transform:translateY(-64px);opacity:0;}}
   @media (max-width:980px){ .side{display:none;} #arena{grid-template-columns:1fr;} .card{width:118px;height:172px;} }
+
+  /* ===== Pixel-art skin (visual only, gameplay unchanged) ===== */
+  *{border-radius:0 !important; image-rendering:pixelated;}
+  body{
+    font-family:"Courier New",ui-monospace,monospace; letter-spacing:.02em;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px),
+      linear-gradient(180deg,#141033 0 55%,#0c2a33 55% 78%,#0e2419 78% 100%);
+  }
+  .stars{opacity:1;background-image:
+    linear-gradient(#ffe9a8,#ffe9a8),linear-gradient(#ffffff,#ffffff),linear-gradient(#ffd166,#ffd166),
+    linear-gradient(#ffffff,#ffffff),linear-gradient(#ffe9a8,#ffe9a8),linear-gradient(#ffffff,#ffffff),
+    linear-gradient(#ffd166,#ffd166),linear-gradient(#ffffff,#ffffff),linear-gradient(#ffe9a8,#ffe9a8),
+    linear-gradient(#ffffff,#ffffff),linear-gradient(#ffd166,#ffd166),linear-gradient(#ffffff,#ffffff);
+    background-size:6px 6px,4px 4px,8px 8px,4px 4px,6px 6px,4px 4px,8px 8px,4px 4px,6px 6px,4px 4px,6px 6px,4px 4px;
+    background-position:6% 14%,14% 66%,24% 9%,33% 82%,42% 20%,51% 60%,59% 11%,67% 76%,74% 24%,82% 52%,90% 13%,95% 68%;
+    background-repeat:no-repeat;}
+  .bar,.side,#table,.sheet{
+    background:#191238; border:4px solid #000; outline:2px solid var(--gold); outline-offset:-8px;
+    box-shadow:8px 8px 0 #000;
+  }
+  #table{background:
+      repeating-linear-gradient(0deg, rgba(242,193,78,.07) 0 8px, transparent 8px 16px),
+      repeating-linear-gradient(90deg, rgba(242,193,78,.07) 0 8px, transparent 8px 16px),
+      #14213d; box-shadow:8px 8px 0 #000, inset 0 0 0 4px #000;}
+  .avatar{border:4px solid #000; box-shadow:4px 4px 0 #000; background:linear-gradient(180deg,#ffe9a8 0 45%,#e08a2e 45% 75%,#8a4b12 75%);}
+  .avatar.foe{background:linear-gradient(180deg,#cfe6ff 0 45%,#4a6fd6 45% 75%,#1d2f6e 75%);}
+  .lifebar{height:18px;border:3px solid #000;background:#000;box-shadow:inset 0 0 0 2px #ffffff33;}
+  .lifefill{background:repeating-linear-gradient(90deg,#ff6b81 0 10px,#ffb35c 10px 20px);transition:width .3s steps(6);}
+  .lifefill.foe{background:repeating-linear-gradient(90deg,#6fa8ff 0 10px,#b18cff 10px 20px);}
+  kbd{border:2px solid #fff;box-shadow:2px 2px 0 #000;background:#241a4d;}
+  #banner{font-weight:bold;text-shadow:3px 3px 0 #000;}
+  .empty{border:4px dashed #ffffff55;background:#0d1730;}
+  .back{border:3px solid #000;box-shadow:4px 4px 0 #000;
+    background:linear-gradient(#ffe9a8,#ffe9a8) center 38%/16px 20px no-repeat,
+      repeating-linear-gradient(45deg,#24356e 0 8px,#16224c 8px 16px);}
+  .card{
+    background:linear-gradient(180deg,#fff3d6 0 82%,#e8cf9c 82%); border:4px solid #000;
+    outline:2px solid #8a6a2f; outline-offset:-8px; box-shadow:6px 6px 0 #000;
+    transition:transform .12s steps(3), box-shadow .12s steps(3);
+  }
+  .card:hover,.card.sel{transform:translate(-2px,-14px);box-shadow:10px 16px 0 #000,0 0 0 3px var(--gold);}
+  .card:disabled:hover{transform:none;box-shadow:6px 6px 0 #000;}
+  .card .cost{border:3px solid #000;background:#f2c14e;box-shadow:3px 3px 0 #000;}
+  .card .key{border:2px solid #8a6a2f;background:#fff3d6;}
+  .art{border:3px solid #000;box-shadow:inset 0 0 0 3px #ffffff44;text-shadow:3px 3px 0 #000;}
+  .ember .art{background:repeating-linear-gradient(0deg,#ffd166 0 8px,#ff7a45 8px 16px,#9e2b12 16px 24px);}
+  .tide .art{background:repeating-linear-gradient(0deg,#bdeaff 0 8px,#45b7ff 8px 16px,#14507e 16px 24px);}
+  .leaf .art{background:repeating-linear-gradient(0deg,#d8ffd0 0 8px,#69d98c 8px 16px,#1e6b3a 16px 24px);}
+  .stone .art{background:repeating-linear-gradient(0deg,#efe4ff 0 8px,#a884e8 8px 16px,#4b2d82 16px 24px);}
+  button.act{
+    background:#f2c14e;border:4px solid #000;box-shadow:5px 5px 0 #000;font-weight:bold;
+    transition:transform .08s steps(2), box-shadow .08s steps(2);
+  }
+  button.act:hover{filter:none;transform:translate(-1px,-1px);box-shadow:6px 6px 0 #000;}
+  button.act:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #000;}
+  button.ghost{background:#241a4d;color:var(--ink);}
+  .overlay{background:rgba(6,4,20,.72);}
+  .sheet{background:#191238;box-shadow:12px 12px 0 #000;}
+  .sheet h1{text-shadow:4px 4px 0 #8a4b12,8px 8px 0 #000;letter-spacing:.08em;}
+  .sheet .lanterns{text-shadow:4px 4px 0 #000;}
+  .diff button{border:3px solid #ffffff88;background:#241a4d;box-shadow:4px 4px 0 #000;font-family:inherit;}
+  .diff button.on{background:var(--gold);border-color:#000;}
+  .float{text-shadow:3px 3px 0 #000;animation:rise 1.1s steps(8) forwards;}
+  .shake{animation:shake .35s steps(4);}
 </style>
+
 </head>
 <body>
 <div class="stars"></div>
